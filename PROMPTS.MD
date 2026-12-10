@@ -28,6 +28,17 @@ Each entry has this shape:
     - **Deviations:** recommendations overridden, follow-up questions asked
     - **Sideways:** failures, wrong turns, and how they were caught
 
+## 2026-12-10 — Researched existing graduation trackers and how their common patterns fit the project
+
+### Prompts
+1. `/research Find graduation trackers and find common trends among them and how they might benefit the project.`
+2. Append to PROMPTS.MD then commit and push to github
+
+### Summary
+- **Outcome:** A background agent read the PRD and plan, then reviewed Degree Works, Stellic, uAchieve, EAB Navigate, Workday Student, eight honors programs' requirement pages, and open-source degree-audit code (Penn Labs, GraduateNU, Gobbldygook) against primary sources. It wrote `research/graduation-trackers.md` (new `research/` folder, since the repo had no notes convention) with cited trends and recommendations marked adopt now / consider later / out of scope. Top recommendations, all fitting the PRD with no new models: a per-card status badge plus an "N of 5 complete" bar, flagging staff credit and undo on the tracker, a "points still needed" hint from the rules module, proof guidance in requirement descriptions, and a pending-count badge on the staff queue link. Committed together with the previous session's uncommitted `CLAUDE.md` and log entry, and pushed to GitHub.
+- **Deviations:** None. No recommendations were adopted into the PRD or plan yet; the note is reference only. Requiring rejection feedback was listed as "consider later" because it would change a PRD decision.
+- **Sideways:** Some sources could not be verified at the primary level: Coursedog has no public docs (not reviewed), Ellucian/Stellic/EAB user guides sit behind logins (university help pages used instead), and a few Workday and Degree Works details came only from search snippets. These gaps are marked in the note. When logging this session, the agent ran the commit and push in parallel with the log edit; the edit failed on a whitespace mismatch, so the first commit went out without this entry and it was pushed in a follow-up commit.
+
 ## 2026-12-10 — Turned the PRD into a phased implementation plan and wrote the initial CLAUDE.md
 
 ### Prompts
