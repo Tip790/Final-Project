@@ -28,6 +28,24 @@ Each entry has this shape:
     - **Deviations:** recommendations overridden, follow-up questions asked
     - **Sideways:** failures, wrong turns, and how they were caught
 
+## 2026-12-10 — Turned the PRD into a phased implementation plan and wrote the initial CLAUDE.md
+
+### Prompts
+1. `/prd-to-plan @prd/honors-graduation-tracker.md`
+2. merge 3 and 4 and then give suggestions
+3. apply suggestions 3 and 6 then write the plan
+4. Create the initial CLAUDE.md for this project. Keep it to about 20-30 lines. Include only: (1) a one-line project description, (2) the approved technology stack and package manager, (3) durable, project-wide architecture decisions already established in the PRD, (4) short pointers to the PRD, plan, and prototypes instead of repeating their details. Do not add commands yet because the project tooling has not been installed or verified. Do not predict project structure, paths, template conventions, URL conventions, or testing commands that do not exist yet. Do not copy business requirements, user stories, implementation phases, rejected alternatives, or detailed feature rules into CLAUDE.md. Do not invent new architectural conventions.
+5. This CLAUDE.md is too detailed. Reduce it to about 20-30 lines. Remove feature-specific business rules and anything that predicts commands or project structure. Keep only the project description, technology stack, document pointers, and durable architecture decisions from the PRD.
+6. append PROMPTS.MD follow it's instructions
+
+### Summary
+- **Outcome:** Broke the PRD into vertical-slice phases and wrote `plans/honors-graduation-tracker.md`, with 7 phases. Its header records the fixed architectural decisions (URLs, models and what happens on delete, roles, HTMX layered on POST-redirect views). Created a 21-line `CLAUDE.md` at the repo root with the description, stack, five architecture decisions, and pointers to the PRD, plan, and prototypes. No Django code was written and nothing was committed.
+- **Deviations:**
+  - The proposed breakdown had 8 phases. I merged Phase 3 (student submits proof) and Phase 4 (withdraw and secure file access) into one "student submission lifecycle" phase, then asked for further suggestions.
+  - Of the six suggestions offered, I accepted two: move "inactive students hidden" (story 45) into the review queue phase, and have the seed command create pending submissions as well as approved ones. I declined the others: splitting Phase 2 into rules-only and UI, moving staff admin-permission checks into Phase 1, watching Phase 3's size, and building the student detail page before the queue.
+  - The agent decided on its own, without asking, to add HTMX within each phase rather than in a final phase, and to introduce the `Submission` model in Phase 2. Both were stated in the proposal and not challenged.
+- **Sideways:** The first CLAUDE.md went beyond the explicit constraints in prompt 4. It named the `accounts` and `tracker` apps and the location of the progress-rules module (predicting project structure), and included feature-specific rules (completion never stored, authenticated file serving with 404s, staff having no admin permissions, tests not depending on the seed command). I caught this and asked for a reduction. The revised version removed those. It kept "business rules live in plain Python," a broader version of the PRD's progress-rules decision, which was flagged as the one line to cut if only word-for-word PRD decisions are wanted.
+
 ## 2026-12-10 — Grilled the Honors Graduation Tracker design, prototyped the progress model, wrote the PRD
 
 ### Prompts
