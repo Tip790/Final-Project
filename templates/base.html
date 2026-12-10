@@ -1,0 +1,38 @@
+{% load django_htmx %}<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Honors Graduation Tracker{% endblock %}</title>
+  <link href="https://cdn.jsdelivr.net/npm/daisyui@5" rel="stylesheet" type="text/css">
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  {% htmx_script %}
+</head>
+<body class="min-h-screen bg-base-200" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+  <nav class="navbar bg-base-100 shadow-sm px-4">
+    <div class="flex-1">
+      <a href="{% url 'home' %}" class="text-lg font-bold">Honors Graduation Tracker</a>
+    </div>
+    <div class="flex items-center gap-2">
+      {% if user.is_authenticated %}
+        {% if user.is_staff %}
+          <a href="{% url 'tracker:review_queue' %}" class="btn btn-ghost btn-sm">Review queue</a>
+        {% else %}
+          <a href="{% url 'tracker:my_tracker' %}" class="btn btn-ghost btn-sm">My tracker</a>
+        {% endif %}
+        <span class="text-sm opacity-70">{{ user.get_full_name|default:user.username }}</span>
+        <form method="post" action="{% url 'accounts:logout' %}">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-outline btn-sm">Log out</button>
+        </form>
+      {% else %}
+        <a href="{% url 'accounts:login' %}" class="btn btn-ghost btn-sm">Log in</a>
+        <a href="{% url 'accounts:signup' %}" class="btn btn-primary btn-sm">Sign up</a>
+      {% endif %}
+    </div>
+  </nav>
+  <main class="container mx-auto p-6">
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

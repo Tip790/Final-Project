@@ -28,6 +28,22 @@ Each entry has this shape:
     - **Deviations:** recommendations overridden, follow-up questions asked
     - **Sideways:** failures, wrong turns, and how they were caught
 
+## 2026-12-10 — Implemented Phase 1: project skeleton, accounts, role redirects, and staff access control
+
+### Prompts
+1. `/implement @prd/honors-graduation-tracker.md  @plans/honors-graduation-tracker.md  implement Phase 1`
+2. yes, approved
+3. approve, continue
+4. keep is_staff, continue to behavior 2
+5. approve, keep 403, continue
+6. continue with the rest of phase 1
+7. write the PROMPTS.MD then commit to github
+
+### Summary
+- **Outcome:** Set up the Django 6.1.4 project with uv (`config` package, `accounts` and `tracker` apps), with the custom `accounts.User` as the first migration. Built two behaviors with TDD, each RED on an assertion and then GREEN after approval: (1) login and `/` send Students to `/tracker/` and Staff/Admins to `/staff/queue/`, and (2) a `staff_required` decorator that sends logged-out visitors to login and gives non-staff users a 403. Then built the rest of the phase normally: sign-up with optional first and last name and no email, Django login and logout, login-required `/tracker/`, placeholder tracker and queue pages, and a base layout with DaisyUI and Tailwind from a CDN plus HTMX from django-htmx's own copy. Added pytest-django and Ruff config in `pyproject.toml`. 16 tests pass, and `ruff check`, `ruff format --check`, `manage.py check`, and the missing-migrations check are all clean.
+- **Deviations:** None from the recommendations. I approved both TDD behaviors and both tests as proposed. When asked, I kept the role check as `is_staff` only, so a superuser without `is_staff` would be treated as a Student. I also kept 403 rather than 404 for Students on staff pages. Step 5 asked for confirmation that the manual browser check passed; I didn't state that it passed, and asked for the log and the commit instead.
+- **Sideways:** The first `uv add` failed with a TLS certificate error from PyPI ("invalid peer certificate: UnknownIssuer") and was rerun with `--system-certs`. Ruff flagged unused imports in the stub `tracker/models.py` and `tracker/admin.py` that `startapp` created; they were replaced with placeholder docstrings. The `ruff format` pass reformatted 9 files, including the generated `settings.py` and `manage.py`.
+
 ## 2026-12-10 — Researched existing graduation trackers and how their common patterns fit the project
 
 ### Prompts
