@@ -27,3 +27,40 @@ Each entry has this shape:
     - **Outcome:** what was built and what was kept
     - **Deviations:** recommendations overridden, follow-up questions asked
     - **Sideways:** failures, wrong turns, and how they were caught
+
+## 2026-12-10 — Grilled the Honors Graduation Tracker design, prototyped the progress model, wrote the PRD
+
+### Prompts
+1. `/grill-me @project-idea.md`
+2. C Hybrid Checklist with rules
+3. B and the rules are correct
+4. `/prototype Question 3`
+5. Let's go with B the Requiremnt Options with counts, but for Tab 3, mixed classes should combine and for Tab 5, the later approvals should stay but be flagged. For Tab 2, make it so Honors Seminars can be taken before The Honors Distinction path.
+6. C,Keep as is, I misread
+7. go with A, the built in flags
+8. go with A but username + password, no email
+9. B, and the file rules are fine
+10. B with the tier locks,  and yes to reviewed-by fields and feedback
+11. B
+12. B plus the review queue, and yes to names
+13. A
+14. A works for now
+15. B
+16. C
+17. B
+18. C
+19. A
+20. `/to-prd`
+21. Write this session log to PROMPTS.md according to its instructions.
+
+### Summary
+- **Outcome:** Resolved 17 design questions through the grill-me interview, covering the progress model, roles, accounts, submissions, staff tools, data safety, file privacy, HTMX, the many-to-many relationship, seeding, and app layout. Built a throwaway logic prototype at `prototypes/requirement-options-model.html` to test the Requirement → Options model with tiers. Wrote the PRD to `prd/honors-graduation-tracker.md`. No Django code was written and nothing was committed.
+- **Deviations:**
+  - Q3 (counting rule): chose Requirement → Options as recommended, but changed one rule after using the prototype. Points from different options of the same requirement now combine (1 core class + 1 language course completes the Distinction Path), where I had proposed "any one option meets its own count." The model became points-based.
+  - Q4 (Seminars tier): asked for "Seminars before the Distinction Path," which led to a clarifying question. Resolved as "keep as is" (C) after realizing it was a misreading of the Tab 2 walkthrough. My recommendation had been D or C depending on intent.
+  - Q6 (sign-up): accepted self sign-up but dropped the email field entirely (username + password only), and declined the school-email rule.
+  - Q8 (staff powers): accepted "add credit on behalf of the student" with tier locks applied, and accepted reviewed-by fields and rejection feedback.
+  - Q10 (staff dashboard): accepted the recommended trimmed list plus review queue, and added first and last name to sign-up.
+  - Q12 (deleting students): accepted cascade delete "for now," suggesting it may be revisited later.
+  - All other answers matched the recommendations.
+- **Sideways:** In the first prototype, mixed paths did not combine. The user flagged this as wrong for Tab 3, and the prototype's model was reworked to points. The Tab 2 walkthrough also gave a misleading impression that Seminars were blocked by the Distinction Path, when they were only blocked by Intro, which caused a wasted clarification round (Q4). Three behaviors were assumed rather than asked (post-login redirects, graduation calculated rather than stored, default Ruff rules). These are noted in the PRD for the user to correct.

@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Prototype: Requirement Options + Tiers</title>
+<style>
+  :root { --accent:#5b3fd1; --ink:#1d1d24; --muted:#6b6b78; --line:#e3e3ea; --bg:#fafafc;
+          --ok:#1f8a4c; --warn:#b26a00; --bad:#b3261e; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif; color:var(--ink); background:var(--bg); }
+  main { max-width:1100px; margin:0 auto; padding:32px 24px 64px; }
+  h1 { margin:0 0 4px; font-size:24px; }
+  h2 { font-size:16px; margin:32px 0 12px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); }
+  .intro { color:var(--muted); max-width:820px; }
+  .intro b { color:var(--ink); }
+  .banner { padding:12px 16px; border-radius:10px; background:#fff; border:1px solid var(--line); margin-top:16px; }
+  .banner.grad { border-color:var(--ok); color:var(--ok); font-weight:600; }
+  .msg { padding:10px 14px; border-radius:8px; margin-top:12px; border-left:4px solid var(--muted); background:#fff; }
+  .msg.ok { border-color:var(--ok); } .msg.blocked { border-color:var(--bad); color:var(--bad); }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:14px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:12px; padding:14px 16px; }
+  .card.done { border-color:var(--ok); }
+  .card.locked { opacity:.6; }
+  .card h3 { margin:0; font-size:15px; }
+  .tag { display:inline-block; font-size:12px; padding:1px 8px; border-radius:99px; background:#f0eefb; color:var(--accent); margin:6px 6px 8px 0; }
+  .tag.ok { background:#e6f4ec; color:var(--ok); } .tag.lock { background:#f1f1f4; color:var(--muted); }
+  .opt { display:flex; justify-content:space-between; align-items:center; padding:6px 0; border-top:1px dashed var(--line); font-size:14px; gap:8px; }
+  .opt .n { font-variant-numeric:tabular-nums; color:var(--muted); white-space:nowrap; }
+  .opt.met .n { color:var(--ok); font-weight:600; }
+  .bar { height:4px; background:#eee; border-radius:2px; margin-top:3px; }
+  .bar > i { display:block; height:100%; background:var(--accent); border-radius:2px; }
+  .opt.met .bar > i { background:var(--ok); }
+  .flag { margin-top:8px; font-size:13px; color:var(--warn); }
+  table { width:100%; border-collapse:collapse; background:#fff; border:1px solid var(--line); border-radius:12px; overflow:hidden; }
+  th, td { text-align:left; padding:8px 12px; border-bottom:1px solid var(--line); font-size:14px; }
+  th { color:var(--muted); font-weight:500; background:#f6f6f9; }
+  .st-pending { color:var(--warn); } .st-approved { color:var(--ok); } .st-rejected, .st-undone { color:var(--bad); }
+  .changed { background:#fff8db; }
+  button { font:inherit; font-size:13px; padding:6px 12px; border-radius:8px; border:1px solid var(--line); background:#fff; cursor:pointer; }
+  button:hover { border-color:var(--accent); color:var(--accent); }
+  button.primary { background:var(--accent); color:#fff; border-color:var(--accent); }
+  button.primary:hover { color:#fff; opacity:.9; }
+  button:disabled { opacity:.4; cursor:default; }
+  .freeplay { display:flex; flex-wrap:wrap; gap:8px; }
+  .tabs { display:flex; flex-wrap:wrap; gap:6px; border-bottom:1px solid var(--line); }
+  .tabs button { border:none; border-bottom:2px solid transparent; border-radius:0; background:none; padding:8px 12px; }
+  .tabs button.active { border-color:var(--accent); color:var(--accent); font-weight:600; }
+  .scenario { background:#fff; border:1px solid var(--line); border-top:none; border-radius:0 0 12px 12px; padding:16px; }
+  .steps { display:flex; flex-direction:column; gap:6px; margin-top:12px; }
+  .steps button { text-align:left; }
+  .steps button.done { color:var(--muted); text-decoration:line-through; }
+  .empty { color:var(--muted); font-style:italic; }
+  .cols { display:grid; grid-template-columns:1fr 1fr; gap:24px; }
+  @media (max-width:800px){ .cols { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Prototype: Requirements with Options and Tiers</h1>
+  <p class="intro">
+    <b>Question this answers:</b> Can each graduation requirement have one or more <b>options</b> (ways to meet it),
+    where each option needs a <b>number of approved submissions</b>, combined with <b>tiers</b>
+    (Intro first → middle requirements in any order → Capstone last)? Does that model handle every real case: mixed paths,
+    partial progress, rejections, and staff undoing an approval?<br>
+    <b>Rules in this model:</b> each requirement needs a number of <b>points</b>; each approved submission adds its option's points, and
+    points from different options of the same requirement combine (e.g. 1 core class + 1 language course = 2 points).
+    Students can only submit for an unlocked tier, can't submit more points than a requirement needs, and can't submit to a requirement that's already complete.
+    Only staff approve, reject, or undo. Everything resets when you reload the page.
+  </p>
+
+  <div id="banner" class="banner"></div>
+  <div id="msg" class="msg">Ready. Use the free-play buttons or a guided walkthrough below.</div>
+
+  <h2>Student's tracker</h2>
+  <div id="cards" class="grid"></div>
+
+  <div class="cols">
+    <div>
+      <h2>Student actions (free play)</h2>
+      <p class="intro" style="margin-top:-6px">Submit proof for any option. Blocked attempts explain why.</p>
+      <div id="freeplay" class="freeplay"></div>
+      <p style="margin-top:12px"><button id="resetBtn">Reset everything</button></p>
+    </div>
+    <div>
+      <h2>Submissions (staff review queue)</h2>
+      <div id="subs"></div>
+    </div>
+  </div>
+
+  <h2>Guided walkthroughs</h2>
+  <div id="tabs" class="tabs"></div>
+  <div id="scenario" class="scenario"></div>
+</main>
+
+<script>
+/* ================= PURE MODEL (no DOM) ================= */
+const Model = (() => {
+  // Each requirement needs `pointsNeeded`; each approved submission adds its option's `points`.
+  // Points from different options of the same requirement combine.
+  const REQUIREMENTS = [
+    { id:'intro', name:'Intro to Honors Seminar', tier:1, pointsNeeded:1, options:[
+      { id:'intro', name:'Intro to Honors Seminar course', points:1 } ]},
+    { id:'distinction', name:'Honors Distinction Path', tier:2, pointsNeeded:2, options:[
+      { id:'core', name:'Honors core class', points:1 },
+      { id:'language', name:'Foreign language course', points:1 },
+      { id:'service', name:'Service project', points:2 },
+      { id:'abroad', name:'Study abroad / high-impact experience', points:2 } ]},
+    { id:'seminars', name:'Honors Seminar Courses', tier:2, pointsNeeded:2, options:[
+      { id:'seminar', name:'Honors Seminar course', points:1 } ]},
+    { id:'interview', name:'Mock Interview or Presentation', tier:2, pointsNeeded:1, options:[
+      { id:'mock', name:'Mock interview', points:1 },
+      { id:'presentation', name:'Presentation', points:1 } ]},
+    { id:'capstone', name:'Honors Capstone', tier:3, pointsNeeded:1, options:[
+      { id:'capstone', name:'Honors Capstone course', points:1 } ]},
+  ];
+
+  const initial = () => ({ nextId:1, submissions:[] });
+
+  const findOption = optId => {
+    for (const req of REQUIREMENTS) for (const opt of req.options) if (opt.id === optId) return { req, opt };
+    return null;
+  };
+  const count = (s, optId, statuses) =>
+    s.submissions.filter(x => x.optionId === optId && statuses.includes(x.status)).length;
+  const reqPoints = (s, req, statuses = ['approved']) =>
+    req.options.reduce((sum, o) => sum + count(s, o.id, statuses) * o.points, 0);
+  const reqComplete = (s, req) => reqPoints(s, req) >= req.pointsNeeded;
+  const blockersForTier = (s, tier) =>
+    REQUIREMENTS.filter(r => r.tier < tier && !reqComplete(s, r));
+  const tierUnlocked = (s, tier) => blockersForTier(s, tier).length === 0;
+  const graduated = s => REQUIREMENTS.every(r => reqComplete(s, r));
+
+  // Approved work that sits in a tier that is currently locked (e.g. staff undid an earlier approval).
+  const outOfOrder = (s, req) => !tierUnlocked(s, req.tier) &&
+    req.options.some(o => count(s, o.id, ['approved']) > 0);
+
+  function whyCannotSubmit(s, optId) {
+    const { req, opt } = findOption(optId);
+    const blockers = blockersForTier(s, req.tier);
+    if (blockers.length) return `“${req.name}” is locked. Finish ${blockers.map(b => '“'+b.name+'”').join(', ')} first.`;
+    if (reqComplete(s, req)) return `“${req.name}” is already complete. No more submissions needed.`;
+    const inFlight = reqPoints(s, req, ['approved','pending']);
+    if (inFlight >= req.pointsNeeded)
+      return `“${req.name}” already has ${inFlight} of ${req.pointsNeeded} points submitted or approved. Wait for staff to review.`;
+    return null;
+  }
+
+  function reduce(s, a) {
+    const sub = a.subId != null ? s.submissions.find(x => x.id === a.subId) : null;
+    const setStatus = (status, text) => ({
+      state: { ...s, submissions: s.submissions.map(x => x.id === sub.id ? { ...x, status } : x) },
+      result: { ok:true, text, changedId: sub.id } });
+    switch (a.type) {
+      case 'reset': return { state: initial(), result:{ ok:true, text:'Reset to a brand-new student.' } };
+      case 'submit': {
+        const why = whyCannotSubmit(s, a.optionId);
+        const { opt } = findOption(a.optionId);
+        if (why) return { state:s, result:{ ok:false, text:'Student blocked: ' + why } };
+        const id = s.nextId;
+        return { state:{ nextId:id+1, submissions:[...s.submissions, { id, optionId:a.optionId, status:'pending' }] },
+                 result:{ ok:true, text:`Student submitted proof #${id} for “${opt.name}”. Waiting for staff.`, changedId:id } };
+      }
+      case 'approve': {
+        if (!sub || sub.status !== 'pending') return { state:s, result:{ ok:false, text:'Only pending submissions can be approved.' } };
+        const { req, opt } = findOption(sub.optionId);
+        const blockers = blockersForTier(s, req.tier);
+        if (blockers.length) return { state:s, result:{ ok:false,
+          text:`Staff blocked: can't approve #${sub.id} because “${req.name}” is locked again (${blockers.map(b=>b.name).join(', ')} not complete).` } };
+        return setStatus('approved', `Staff approved #${sub.id} (“${opt.name}”).`);
+      }
+      case 'reject': {
+        if (!sub || sub.status !== 'pending') return { state:s, result:{ ok:false, text:'Only pending submissions can be rejected.' } };
+        return setStatus('rejected', `Staff rejected #${sub.id}. The student may submit again.`);
+      }
+      case 'undo': {
+        if (!sub || sub.status !== 'approved') return { state:s, result:{ ok:false, text:'Only approved submissions can be undone.' } };
+        return setStatus('undone', `Staff undid approval of #${sub.id} (moved the student backward).`);
+      }
+    }
+    return { state:s, result:{ ok:false, text:'Unknown action' } };
+  }
+
+  const firstWith = (s, optId, status) => (s.submissions.find(x => x.optionId === optId && x.status === status) || {}).id;
+
+  return { REQUIREMENTS, initial, reduce, findOption, count, reqPoints, reqComplete, tierUnlocked,
+           blockersForTier, graduated, outOfOrder, whyCannotSubmit, firstWith };
+})();
+
+/* ================= PAGE SHELL ================= */
+let state = Model.initial();
+let lastChanged = null;
+const $ = id => document.getElementById(id);
+
+function dispatch(action) {
+  const { state: next, result } = Model.reduce(state, action);
+  state = next; lastChanged = result.changedId ?? null;
+  const m = $('msg'); m.textContent = result.text; m.className = 'msg ' + (result.ok ? 'ok' : 'blocked');
+  render();
+}
+
+const statusLabel = { pending:'Pending review', approved:'Approved', rejected:'Rejected', undone:'Approval undone by staff' };
+
+function render() {
+  const grad = Model.graduated(state);
+  const done = Model.REQUIREMENTS.filter(r => Model.reqComplete(state, r)).length;
+  $('banner').className = 'banner' + (grad ? ' grad' : '');
+  $('banner').textContent = grad ? '🎓 All 5 requirements complete. Student is cleared to graduate.'
+                                 : `${done} of 5 requirements complete.`;
+
+  $('cards').innerHTML = Model.REQUIREMENTS.map(r => {
+    const complete = Model.reqComplete(state, r), unlocked = Model.tierUnlocked(state, r.tier);
+    const pts = Model.reqPoints(state, r), pct = Math.min(100, pts / r.pointsNeeded * 100);
+    const total = `<div class="opt ${complete?'met':''}"><div style="flex:1"><b>Points</b>
+        <div class="bar"><i style="width:${pct}%"></i></div></div><span class="n">${pts}/${r.pointsNeeded}</span></div>`;
+    const opts = r.options.map(o => {
+      const a = Model.count(state, o.id, ['approved']), p = Model.count(state, o.id, ['pending']);
+      return `<div class="opt"><div style="flex:1">${o.name} <span class="n">(worth ${o.points})</span></div>
+        <span class="n">${a} approved${p ? ` · ${p} pending` : ''}</span></div>`;
+    }).join('');
+    const orLine = r.options.length > 1 ? `<div class="intro" style="font-size:12px">Points from any mix of these count:</div>` : '';
+    const flag = Model.outOfOrder(state, r)
+      ? `<div class="flag">⚠ Has approved work, but this tier is locked again because an earlier requirement was undone.</div>` : '';
+    return `<div class="card ${complete?'done':''} ${!unlocked?'locked':''}">
+      <h3>${r.name}</h3>
+      <span class="tag">Tier ${r.tier}</span>
+      ${complete ? '<span class="tag ok">✓ Complete</span>' : !unlocked ? '<span class="tag lock">🔒 Locked</span>' : '<span class="tag">Open</span>'}
+      ${total}${orLine}${opts}${flag}</div>`;
+  }).join('');
+
+  $('freeplay').innerHTML = Model.REQUIREMENTS.flatMap(r => r.options.map(o =>
+    `<button data-opt="${o.id}" title="${Model.whyCannotSubmit(state,o.id) || 'Allowed'}">Submit: ${o.name}</button>`)).join('');
+  $('freeplay').querySelectorAll('button').forEach(b => b.onclick = () => dispatch({ type:'submit', optionId:b.dataset.opt }));
+
+  if (!state.submissions.length) { $('subs').innerHTML = '<p class="empty">No submissions yet.</p>'; }
+  else {
+    $('subs').innerHTML = `<table><tr><th>#</th><th>For</th><th>Status</th><th>Staff</th></tr>${
+      state.submissions.map(x => {
+        const { opt } = Model.findOption(x.optionId);
+        const btns = x.status === 'pending'
+          ? `<button data-a="approve" data-id="${x.id}">Approve</button> <button data-a="reject" data-id="${x.id}">Reject</button>`
+          : x.status === 'approved' ? `<button data-a="undo" data-id="${x.id}">Undo approval</button>` : '';
+        return `<tr class="${x.id===lastChanged?'changed':''}"><td>${x.id}</td><td>${opt.name}</td>
+          <td class="st-${x.status}">${statusLabel[x.status]}</td><td>${btns}</td></tr>`;
+      }).join('')}</table>`;
+    $('subs').querySelectorAll('button').forEach(b => b.onclick = () => dispatch({ type:b.dataset.a, subId:+b.dataset.id }));
+  }
+}
+
+/* ---------- Guided walkthroughs ---------- */
+const submit = opt => ({ label:`Student submits: ${Model.findOption(opt).opt.name}`, act:() => ({ type:'submit', optionId:opt }) });
+const approve = opt => ({ label:`Staff approves: ${Model.findOption(opt).opt.name}`, act:s => ({ type:'approve', subId:Model.firstWith(s,opt,'pending') }) });
+const reject = opt => ({ label:`Staff rejects: ${Model.findOption(opt).opt.name}`, act:s => ({ type:'reject', subId:Model.firstWith(s,opt,'pending') }) });
+const undo = opt => ({ label:`Staff undoes approval: ${Model.findOption(opt).opt.name}`, act:s => ({ type:'undo', subId:Model.firstWith(s,opt,'approved') }) });
+
+const SCENARIOS = [
+  { title:'Happy path', desc:'A student goes through everything in a normal order: Intro, then study abroad for the Distinction Path, two seminars, a presentation, and finally Capstone. Watch the tiers unlock and the banner reach “cleared to graduate.”',
+    steps:[ submit('intro'), approve('intro'), submit('abroad'), approve('abroad'), submit('seminar'), submit('seminar'),
+            approve('seminar'), approve('seminar'), submit('presentation'), approve('presentation'), submit('capstone'), approve('capstone') ] },
+  { title:'Trying to skip ahead', desc:'A brand-new student tries to submit Capstone and a Seminar before finishing Intro. Both should be blocked with a clear reason. After Intro is approved, Seminar opens but Capstone stays locked.',
+    steps:[ submit('capstone'), submit('seminar'), submit('intro'), submit('seminar'), approve('intro'), submit('seminar'), submit('capstone') ] },
+  { title:'Mixed paths combine', desc:'The student takes 1 core class (1 point) and 1 foreign language course (1 point). Together that’s 2 of 2 points, so the Distinction Path IS complete. A further service project submission is then blocked because the requirement is already done.',
+    steps:[ submit('intro'), approve('intro'), submit('core'), approve('core'), submit('language'), approve('language'), submit('service') ] },
+  { title:'Partial progress + rejection', desc:'Seminar 1 is approved (1/2). Seminar 2 is rejected (bad screenshot), so the student resubmits and it’s approved. Also try a third seminar while two are in flight. It should be blocked.',
+    steps:[ submit('intro'), approve('intro'), submit('seminar'), approve('seminar'), submit('seminar'), submit('seminar'), reject('seminar'), submit('seminar'), approve('seminar'), submit('seminar') ] },
+  { title:'Staff moves a student backward', desc:'The student is almost done, with Capstone pending. Staff discover the Intro approval was a mistake and undo it. Watch: the tier-2 cards keep their approved work but show a warning, and staff can no longer approve the pending Capstone. This is the tricky case. Decide whether it should behave this way.',
+    steps:[ submit('intro'), approve('intro'), submit('service'), approve('service'), submit('seminar'), approve('seminar'), submit('seminar'), approve('seminar'),
+            submit('mock'), approve('mock'), submit('capstone'), undo('intro'), approve('capstone') ] },
+];
+
+let activeTab = 0, stepIndex = 0;
+function renderTabs() {
+  $('tabs').innerHTML = SCENARIOS.map((sc,i) => `<button class="${i===activeTab?'active':''}" data-i="${i}">${sc.title}</button>`).join('');
+  $('tabs').querySelectorAll('button').forEach(b => b.onclick = () => startScenario(+b.dataset.i));
+  const sc = SCENARIOS[activeTab];
+  $('scenario').innerHTML = `<p>${sc.desc}</p><p class="intro" style="font-size:13px">Starting a tab resets the student. Press the steps in order.</p>
+    <div class="steps">${sc.steps.map((st,i) =>
+      `<button class="${i<stepIndex?'done':i===stepIndex?'primary':''}" ${i!==stepIndex?'disabled':''} data-i="${i}">${i+1}. ${st.label}</button>`).join('')}
+    ${stepIndex >= sc.steps.length ? '<p class="intro">✓ Walkthrough finished. Keep poking with free play, or pick another tab.</p>' : ''}</div>`;
+  $('scenario').querySelectorAll('.steps button').forEach(b => b.onclick = () => {
+    dispatch(sc.steps[stepIndex].act(state)); stepIndex++; renderTabs();
+  });
+}
+function startScenario(i) { activeTab = i; stepIndex = 0; dispatch({ type:'reset' }); renderTabs(); }
+
+$('resetBtn').onclick = () => dispatch({ type:'reset' });
+render(); renderTabs();
+</script>
+</body>
+</html>
