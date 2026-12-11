@@ -28,6 +28,24 @@ Each entry has this shape:
     - **Deviations:** recommendations overridden, follow-up questions asked
     - **Sideways:** failures, wrong turns, and how they were caught
 
+## 2026-12-10 — Implemented Phase 5: staff student detail and corrections (undo, add credit, out-of-order flags)
+
+### Prompts
+1. `/implement @prd/honors-graduation-tracker.md  @plans/honors-graduation-tracker.md  implement Phase 5`
+2. yes, approved
+3. approve
+4. approve, continue to behavior 2
+5. approve, make it pass
+6. approve, continue to behavior 3
+7. approve
+8. continue with the rest of phase 5
+9. manual check passed, write PROMPTS.md then commit to github
+
+### Summary
+- **Outcome:** Built three behaviors with TDD, each RED on an assertion and then GREEN after approval: (1) the rules module flags a requirement as out of order when its tier is locked again but it still has approved points (`out_of_order` on `RequirementProgress`, set in `apply_tier_locks()`); (2) staff undo of an approved submission at `/staff/submissions/<pk>/undo/` sets it to `undone`, records `reviewed_by` and `reviewed_at`, keeps existing feedback, redirects to the student's detail page, and the student's points and locks recalculate; anything not approved is a 404; (3) add credit at `/staff/students/<pk>/credit/` creates an approved, `staff_credit` submission with a required note and the reviewer recorded, and is refused with a reason in a locked tier (`can_add_credit` in `tracker/progress.py`). Then built the rest normally: the staff detail page `/staff/students/<pk>/` (403 for students, 404 for inactive students and staff accounts) showing the same grid with Approve/Reject, Undo approval, a per-card credit form on unlocked cards, a "Staff credit" badge and staff-only out-of-order warnings; approve and reject now return to the detail page (or its re-rendered grid with HTMX) when posted with `return_to=student`, and a refused approval there shows the reason above the grid; queue rows link to the student's detail page. `can_approve` and `can_add_credit` share one `staff_tier_check()`. 103 tests pass, and `ruff check`, `ruff format --check`, `manage.py check` and the missing-migrations check are clean. The manual browser check passed.
+- **Deviations:** None from the recommendations. I approved all three behaviors and tests as proposed, including the agent's choices that out-of-order means "locked with any approved points" (so a half-done Seminars requirement is flagged too), that undo redirects to the student detail page and keeps feedback, that refused credit re-renders the page with a 200 rather than redirecting, and that credit is not refused for an already-complete requirement.
+- **Sideways:** Behavior 2's first run failed on scaffolding (`NoReverseMatch`), and the agent had also written two test functions for one behavior, breaking the one-test rule; it folded the 404 check into the single test and added a stub view before getting a real RED. For behavior 3 the agent added the stub URL and view before the first run to avoid the same `NoReverseMatch`. Ruff flagged four `[...][0]` template checks in the new tests (RUF015), which were rewritten as `response.templates[0].name`; `ruff format` reformatted 3 files. Out-of-order warnings show to staff only, and undoing seeded data then re-running `seed` recreates the approved Intro (the known Phase 2 seed-matching behavior).
+
 ## 2026-12-10 — Implemented Phase 4: staff review queue (approve, reject, tier-lock refusal, feedback)
 
 ### Prompts

@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}{{ student.get_full_name|default:student.username }} · Honors Graduation Tracker{% endblock %}
+{% block content %}
+<div class="mb-4">
+  <h1 class="text-2xl font-bold">{{ student.get_full_name|default:student.username }}</h1>
+  <p class="text-sm opacity-70">{{ student.username }} · Student tracker (staff view)</p>
+</div>
+{% include "tracker/partials/tracker_grid.html" %}
+{% endblock %}

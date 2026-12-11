@@ -4,6 +4,16 @@
       <span>Your submission was not sent. {{ submit_error }}</span>
     </div>
   {% endif %}
+  {% if review_error %}
+    <div role="alert" class="alert alert-error mb-4" data-testid="review-error">
+      <span>{{ review_error }}</span>
+    </div>
+  {% endif %}
+  {% if credit_error %}
+    <div role="alert" class="alert alert-error mb-4" data-testid="credit-error">
+      <span>Credit was not added. {{ credit_error }}</span>
+    </div>
+  {% endif %}
   {% if cleared_to_graduate %}
     <div role="alert" class="alert alert-success mb-4" data-testid="cleared-banner">
       <span class="font-semibold">All requirements complete: cleared to graduate!</span>

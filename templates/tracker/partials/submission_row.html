@@ -1,6 +1,6 @@
 <li class="rounded border border-base-300 p-2 text-sm space-y-1" data-testid="submission">
   <div class="flex items-center justify-between gap-2">
-    <span>{{ sub.option.name }}</span>
+    <span>{{ sub.option.name }}{% if sub.staff_credit %} <span class="badge badge-sm badge-outline" data-testid="staff-credit">Staff credit</span>{% endif %}</span>
     <span class="badge badge-sm {% if sub.status == 'approved' %}badge-success{% elif sub.status == 'pending' %}badge-info{% elif sub.status == 'rejected' %}badge-error{% else %}badge-ghost{% endif %}">{{ sub.get_status_display }}</span>
   </div>
   <p class="text-xs opacity-60">Submitted {{ sub.created_at|date:"M j, Y" }}</p>
@@ -16,5 +16,28 @@
       {% csrf_token %}
       <button type="submit" class="btn btn-ghost btn-xs text-error">Withdraw</button>
     </form>
+  {% endif %}
+  {% if staff_view %}
+    {% if sub.status == "pending" %}
+      <form method="post" action="{% url 'tracker:approve_submission' sub.pk %}" class="flex flex-wrap gap-2"
+            hx-target="#tracker-grid" hx-swap="outerHTML" data-testid="review-form">
+        {% csrf_token %}
+        <input type="hidden" name="return_to" value="student">
+        <input type="text" name="feedback" class="input input-xs grow" placeholder="Feedback (optional)" aria-label="Feedback">
+        <button type="submit" class="btn btn-success btn-xs"
+                formaction="{% url 'tracker:approve_submission' sub.pk %}"
+                hx-post="{% url 'tracker:approve_submission' sub.pk %}">Approve</button>
+        <button type="submit" class="btn btn-error btn-outline btn-xs"
+                formaction="{% url 'tracker:reject_submission' sub.pk %}"
+                hx-post="{% url 'tracker:reject_submission' sub.pk %}">Reject</button>
+      </form>
+    {% elif sub.status == "approved" %}
+      <form method="post" action="{% url 'tracker:undo_submission' sub.pk %}"
+            hx-post="{% url 'tracker:undo_submission' sub.pk %}" hx-target="#tracker-grid" hx-swap="outerHTML"
+            hx-confirm="Undo this approval? The student loses these points." data-testid="undo-form">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-ghost btn-xs text-error">Undo approval</button>
+      </form>
+    {% endif %}
   {% endif %}
 </li>

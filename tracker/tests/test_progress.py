@@ -106,3 +106,26 @@ def test_rule_edits_apply_immediately(student, submit):
     progress = by_name(student_progress(student))
     assert progress["Intro to Honors Seminar"].complete is False
     assert progress["Honors Seminar Courses"].locked is True
+
+
+def test_undoing_an_earlier_approval_flags_later_approved_work_as_out_of_order(
+    student, submit
+):
+    intro = submit(student, "Intro to Honors Seminar course")
+    submit(student, "Service project")
+    submit(student, "Honors Seminar course")
+
+    before = by_name(student_progress(student))
+    assert not any(p.out_of_order for p in before.values())
+
+    intro.status = Submission.Status.UNDONE
+    intro.save()
+
+    after = by_name(student_progress(student))
+    # Locked again but still holding approved work: flagged.
+    assert after["Honors Distinction Path"].out_of_order is True
+    assert after["Honors Seminar Courses"].out_of_order is True
+    # Locked with no approved work, or not locked at all: not flagged.
+    assert after["Mock Interview or Presentation"].out_of_order is False
+    assert after["Honors Capstone"].out_of_order is False
+    assert after["Intro to Honors Seminar"].out_of_order is False

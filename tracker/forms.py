@@ -1,6 +1,6 @@
 from django import forms
 
-from .models import Submission
+from .models import RequirementOption, Submission
 
 
 class SubmissionForm(forms.ModelForm):
@@ -18,3 +18,12 @@ class SubmissionForm(forms.ModelForm):
         if not cleaned.get("file") and not cleaned.get("note", "").strip():
             raise forms.ValidationError("Add a file, a note, or both.")
         return cleaned
+
+
+class StaffCreditForm(forms.Form):
+    """Credit added by staff on a student's behalf: an option and a required note."""
+
+    option = forms.ModelChoiceField(
+        queryset=RequirementOption.objects.select_related("requirement")
+    )
+    note = forms.CharField(widget=forms.Textarea)

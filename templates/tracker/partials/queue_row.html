@@ -1,6 +1,6 @@
 <tr id="queue-row-{{ sub.pk }}" class="align-top" data-testid="queue-row">
   <td>
-    <div class="font-semibold">{{ sub.student.get_full_name|default:sub.student.username }}</div>
+    <a class="font-semibold link link-hover" href="{% url 'tracker:student_detail' sub.student.pk %}">{{ sub.student.get_full_name|default:sub.student.username }}</a>
     <div class="text-xs opacity-60">{{ sub.student.username }}</div>
   </td>
   <td>

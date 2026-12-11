@@ -15,6 +15,7 @@ class RequirementProgress:
     complete: bool = False
     locked: bool = False
     blockers: list = field(default_factory=list)
+    out_of_order: bool = False
 
 
 def points_by_requirement(approved_submissions):
@@ -62,6 +63,8 @@ def apply_tier_locks(progress):
             if other.requirement.tier < p.requirement.tier and not other.complete
         ]
         p.locked = bool(p.blockers)
+        # Approved work kept in a tier that is locked again (after an undo).
+        p.out_of_order = p.locked and p.points_earned > 0
 
 
 def submit_eligibility(item):
@@ -94,19 +97,28 @@ def requirement_progress(student, requirement_id):
     )
 
 
-def can_approve(submission):
-    """Whether staff may approve this submission now: (allowed, reason).
-
-    Allowed only while its requirement's tier is unlocked for the student.
+def staff_tier_check(student, option):
+    """Whether staff may give `student` approved credit toward `option` now:
+    (allowed, reason). Allowed only while the requirement's tier is unlocked.
     """
-    item = requirement_progress(submission.student, submission.option.requirement_id)
+    item = requirement_progress(student, option.requirement_id)
     if item.locked:
         blockers = ", ".join(item.blockers)
         return False, (
-            f"{item.requirement.name} is locked for {submission.student}. "
+            f"{item.requirement.name} is locked for {student}. "
             f"They must finish first: {blockers}."
         )
     return True, ""
+
+
+def can_approve(submission):
+    """Whether staff may approve this pending submission now: (allowed, reason)."""
+    return staff_tier_check(submission.student, submission.option)
+
+
+def can_add_credit(student, option):
+    """Whether staff may add credit toward `option` for `student`: (allowed, reason)."""
+    return staff_tier_check(student, option)
 
 
 def completed_count(progress):

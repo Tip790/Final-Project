@@ -1,6 +1,7 @@
 from collections import defaultdict
 
 from django.contrib import messages
+from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
 from django.http import FileResponse, Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -10,8 +11,10 @@ from django.views.decorators.http import require_POST
 from accounts.decorators import staff_required
 
 from . import progress as rules
-from .forms import SubmissionForm
+from .forms import StaffCreditForm, SubmissionForm
 from .models import RequirementOption, Submission
+
+User = get_user_model()
 
 
 def tracker_context(student):
@@ -36,14 +39,16 @@ def tracker_context(student):
     }
 
 
-def render_tracker(request, **extra):
-    """The student's tracker: just the grid for HTMX, otherwise the full page."""
-    template = (
-        "tracker/partials/tracker_grid.html"
-        if request.htmx
-        else "tracker/my_tracker.html"
-    )
-    return render(request, template, tracker_context(request.user) | extra)
+def render_tracker(request, student=None, **extra):
+    """A tracker: just the grid for HTMX, otherwise the full page.
+
+    With no `student`, it is the logged-in student's own tracker. With one, it
+    is the staff detail page for that student.
+    """
+    page = "tracker/student_detail.html" if student else "tracker/my_tracker.html"
+    template = "tracker/partials/tracker_grid.html" if request.htmx else page
+    context = tracker_context(student or request.user)
+    return render(request, template, context | {"staff_view": bool(student)} | extra)
 
 
 def tracker_updated(request):
@@ -110,6 +115,50 @@ def submission_file(request, pk):
     return FileResponse(submission.file.open("rb"))
 
 
+def active_student(pk):
+    """An active Student (not staff) by pk, or a 404."""
+    return get_object_or_404(User, pk=pk, is_active=True, is_staff=False)
+
+
+@staff_required
+def student_detail(request, pk):
+    """A student's tracker grid with staff actions and out-of-order flags."""
+    return render_tracker(request, student=active_student(pk))
+
+
+@require_POST
+@staff_required
+def add_credit(request, pk):
+    """Add already-approved credit on a student's behalf, with a required note.
+
+    Refused, with the reason above the grid, while the option's tier is locked.
+    """
+    student = active_student(pk)
+    form = StaffCreditForm(request.POST)
+    valid = form.is_valid()
+    option = form.cleaned_data.get("option")
+    # Reopen the credit form on the card it came from, keeping what was typed.
+    refused = {
+        "credit_form": form,
+        "credit_requirement_id": option.requirement_id if option else None,
+    }
+    if not valid:
+        return render_tracker(request, student=student, **refused)
+    allowed, reason = rules.can_add_credit(student, option)
+    if not allowed:
+        return render_tracker(request, student=student, credit_error=reason, **refused)
+    Submission.objects.create(
+        student=student,
+        option=option,
+        note=form.cleaned_data["note"],
+        status=Submission.Status.APPROVED,
+        staff_credit=True,
+        reviewed_by=request.user,
+        reviewed_at=timezone.now(),
+    )
+    return student_updated(request, student)
+
+
 @staff_required
 def review_queue(request):
     """Every pending submission from active students, oldest first."""
@@ -142,6 +191,28 @@ def queue_refused(request, submission, reason):
     return redirect("tracker:review_queue")
 
 
+def from_student_page(request):
+    """Review forms on a student's detail page post `return_to=student`."""
+    return request.POST.get("return_to") == "student"
+
+
+def reviewed(request, submission):
+    """After a successful review, go back to wherever it was made."""
+    if from_student_page(request):
+        return student_updated(request, submission.student)
+    return queue_updated(request)
+
+
+def review_refused(request, submission, reason):
+    """A refused review, shown wherever it was made."""
+    if not from_student_page(request):
+        return queue_refused(request, submission, reason)
+    if request.htmx:
+        return render_tracker(request, student=submission.student, review_error=reason)
+    messages.error(request, reason)
+    return redirect("tracker:student_detail", pk=submission.student_id)
+
+
 @require_POST
 @staff_required
 def approve_submission(request, pk):
@@ -152,10 +223,10 @@ def approve_submission(request, pk):
     submission = get_object_or_404(Submission, pk=pk, status=Submission.Status.PENDING)
     allowed, reason = rules.can_approve(submission)
     if not allowed:
-        return queue_refused(request, submission, reason)
+        return review_refused(request, submission, reason)
     feedback = request.POST.get("feedback", "").strip()
     record_review(submission, Submission.Status.APPROVED, request.user, feedback)
-    return queue_updated(request)
+    return reviewed(request, submission)
 
 
 @require_POST
@@ -165,13 +236,42 @@ def reject_submission(request, pk):
     submission = get_object_or_404(Submission, pk=pk, status=Submission.Status.PENDING)
     feedback = request.POST.get("feedback", "").strip()
     record_review(submission, Submission.Status.REJECTED, request.user, feedback)
-    return queue_updated(request)
+    return reviewed(request, submission)
 
 
-def record_review(submission, status, reviewer, feedback=""):
-    """Set a reviewed status and record who reviewed it and when."""
+def student_updated(request, student):
+    """After a staff change on a student's page: the re-rendered grid for HTMX,
+    else a redirect back to that page."""
+    if request.htmx:
+        return render_tracker(request, student=student)
+    return redirect("tracker:student_detail", pk=student.pk)
+
+
+@require_POST
+@staff_required
+def undo_submission(request, pk):
+    """Undo an approval to correct a mistake: the status becomes "undone".
+
+    Records the reviewer and time and keeps any feedback. Only approved
+    submissions of active students can be undone; anything else is a 404.
+    """
+    submission = get_object_or_404(
+        Submission, pk=pk, status=Submission.Status.APPROVED, student__is_active=True
+    )
+    record_review(submission, Submission.Status.UNDONE, request.user)
+    return student_updated(request, submission.student)
+
+
+def record_review(submission, status, reviewer, feedback=None):
+    """Set a reviewed status and record who reviewed it and when.
+
+    `feedback=None` keeps the existing feedback.
+    """
     submission.status = status
     submission.reviewed_by = reviewer
     submission.reviewed_at = timezone.now()
-    submission.feedback = feedback
-    submission.save(update_fields=["status", "reviewed_by", "reviewed_at", "feedback"])
+    fields = ["status", "reviewed_by", "reviewed_at"]
+    if feedback is not None:
+        submission.feedback = feedback
+        fields.append("feedback")
+    submission.save(update_fields=fields)

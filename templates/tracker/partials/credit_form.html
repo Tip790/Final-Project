@@ -1,0 +1,27 @@
+<details class="collapse collapse-arrow bg-base-200"{% if form %} open{% endif %} data-testid="credit-form">
+  <summary class="collapse-title text-sm font-medium">Add credit on the student's behalf</summary>
+  <div class="collapse-content">
+    <form method="post" action="{% url 'tracker:add_credit' student.pk %}"
+          hx-post="{% url 'tracker:add_credit' student.pk %}" hx-target="#tracker-grid" hx-swap="outerHTML"
+          class="space-y-2">
+      {% csrf_token %}
+      <fieldset class="fieldset">
+        <label class="fieldset-legend" for="credit-option-{{ req.pk }}">Option</label>
+        <select name="option" id="credit-option-{{ req.pk }}" class="select select-sm w-full">
+          {% for option in req.options.all %}
+            <option value="{{ option.pk }}"{% if form.option.value|stringformat:"s" == option.pk|stringformat:"s" %} selected{% endif %}>{{ option.name }} ({{ option.points }} pt{{ option.points|pluralize }})</option>
+          {% endfor %}
+        </select>
+        {% for error in form.option.errors %}<p class="text-error text-sm">{{ error }}</p>{% endfor %}
+      </fieldset>
+      <fieldset class="fieldset">
+        <label class="fieldset-legend" for="credit-note-{{ req.pk }}">Note <span class="opacity-60">(required)</span></label>
+        <textarea name="note" id="credit-note-{{ req.pk }}" rows="2" required
+                  placeholder="For example: mock interview completed in person on Dec 3"
+                  class="textarea w-full{% if form.note.errors %} textarea-error{% endif %}">{{ form.note.value|default_if_none:"" }}</textarea>
+        {% for error in form.note.errors %}<p class="text-error text-sm">{{ error }}</p>{% endfor %}
+      </fieldset>
+      <button type="submit" class="btn btn-primary btn-sm">Add approved credit</button>
+    </form>
+  </div>
+</details>

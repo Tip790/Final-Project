@@ -16,6 +16,12 @@
       {% endif %}
     </div>
 
+    {% if staff_view and item.out_of_order %}
+      <p class="alert alert-warning alert-soft py-2 text-sm" data-testid="out-of-order">
+        <span><span class="font-semibold">Out of order:</span> this requirement has approved work, but its tier is locked again. Finish first: {{ item.blockers|join:", " }}</span>
+      </p>
+    {% endif %}
+
     <p class="text-sm opacity-60">Tier {{ req.tier }}</p>
     {% if req.description %}<p class="text-sm">{{ req.description }}</p>{% endif %}
 
@@ -64,6 +70,14 @@
         </div>
       {% elif not item.locked and not item.complete %}
         <p class="text-sm opacity-70" data-testid="submit-reason">{{ item.submit_reason }}</p>
+      {% endif %}
+    {% endif %}
+
+    {% if staff_view and not item.locked %}
+      {% if credit_requirement_id == req.pk %}
+        {% include "tracker/partials/credit_form.html" with form=credit_form %}
+      {% else %}
+        {% include "tracker/partials/credit_form.html" with form=None %}
       {% endif %}
     {% endif %}
   </div>
