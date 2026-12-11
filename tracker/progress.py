@@ -11,6 +11,7 @@ from dataclasses import dataclass, field
 class RequirementProgress:
     requirement: object
     points_earned: int = 0
+    points_pending: int = 0
     complete: bool = False
     locked: bool = False
     blockers: list = field(default_factory=list)
@@ -29,10 +30,9 @@ def student_progress(student):
     """Return one RequirementProgress per requirement, in tier order."""
     from .models import Requirement, Submission
 
-    approved = Submission.objects.filter(
-        student=student, status=Submission.Status.APPROVED
-    ).select_related("option")
-    points = points_by_requirement(approved)
+    mine = Submission.objects.filter(student=student).select_related("option")
+    points = points_by_requirement(mine.filter(status=Submission.Status.APPROVED))
+    pending = points_by_requirement(mine.filter(status=Submission.Status.PENDING))
 
     progress = []
     for req in Requirement.objects.prefetch_related("options"):
@@ -41,6 +41,7 @@ def student_progress(student):
             RequirementProgress(
                 requirement=req,
                 points_earned=earned,
+                points_pending=pending.get(req.pk, 0),
                 complete=earned >= req.points_needed,
             )
         )
@@ -61,6 +62,34 @@ def apply_tier_locks(progress):
             if other.requirement.tier < p.requirement.tier and not other.complete
         ]
         p.locked = bool(p.blockers)
+
+
+def submit_eligibility(item):
+    """Whether a student may submit toward this requirement: (allowed, reason).
+
+    Allowed only when its tier is unlocked, it is not complete, and approved
+    plus pending points are still below the target.
+    """
+    if item.locked:
+        blockers = ", ".join(item.blockers)
+        return False, f"This requirement is locked. Finish first: {blockers}."
+    if item.complete:
+        return False, "This requirement is already complete."
+    if item.points_earned + item.points_pending >= item.requirement.points_needed:
+        return False, (
+            "You already have enough points pending review to finish this requirement."
+        )
+    return True, ""
+
+
+def can_submit(student, option):
+    """Whether `student` may submit toward `option`: (allowed, reason)."""
+    item = next(
+        p
+        for p in student_progress(student)
+        if p.requirement.pk == option.requirement_id
+    )
+    return submit_eligibility(item)
 
 
 def completed_count(progress):

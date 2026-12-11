@@ -1,0 +1,20 @@
+<li class="rounded border border-base-300 p-2 text-sm space-y-1" data-testid="submission">
+  <div class="flex items-center justify-between gap-2">
+    <span>{{ sub.option.name }}</span>
+    <span class="badge badge-sm {% if sub.status == 'approved' %}badge-success{% elif sub.status == 'pending' %}badge-info{% elif sub.status == 'rejected' %}badge-error{% else %}badge-ghost{% endif %}">{{ sub.get_status_display }}</span>
+  </div>
+  <p class="text-xs opacity-60">Submitted {{ sub.created_at|date:"M j, Y" }}</p>
+  {% if sub.note %}<p class="whitespace-pre-line">{{ sub.note }}</p>{% endif %}
+  {% if sub.file %}
+    <a class="link link-primary" href="{% url 'tracker:submission_file' sub.pk %}" target="_blank" rel="noopener">View file</a>
+  {% endif %}
+  {% if sub.feedback %}<p class="text-error">Staff feedback: {{ sub.feedback }}</p>{% endif %}
+  {% if sub.status == "pending" and sub.student_id == user.pk %}
+    <form method="post" action="{% url 'tracker:withdraw_submission' sub.pk %}"
+          hx-post="{% url 'tracker:withdraw_submission' sub.pk %}" hx-target="#tracker-grid" hx-swap="outerHTML"
+          hx-confirm="Withdraw this submission?">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-ghost btn-xs text-error">Withdraw</button>
+    </form>
+  {% endif %}
+</li>

@@ -3,6 +3,13 @@ import pytest
 PASSWORD = "S3cure-pass-phrase"
 
 
+@pytest.fixture(autouse=True)
+def media_root(settings, tmp_path):
+    """Keep uploaded test files out of the real media folder."""
+    settings.MEDIA_ROOT = tmp_path / "media"
+    return settings.MEDIA_ROOT
+
+
 @pytest.fixture
 def student(django_user_model):
     return django_user_model.objects.create_user(username="student", password=PASSWORD)

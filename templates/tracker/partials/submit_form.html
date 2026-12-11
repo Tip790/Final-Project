@@ -1,0 +1,29 @@
+<details class="collapse collapse-arrow bg-base-200"{% if form.errors %} open{% endif %}>
+  <summary class="collapse-title text-sm font-medium">{{ option.name }} ({{ option.points }} pt{{ option.points|pluralize }})</summary>
+  <div class="collapse-content">
+    <form method="post" enctype="multipart/form-data" action="{% url 'tracker:submit_proof' option.pk %}"
+          hx-post="{% url 'tracker:submit_proof' option.pk %}" hx-target="#tracker-grid" hx-swap="outerHTML"
+          class="space-y-2" data-testid="submit-form">
+      {% csrf_token %}
+      {% if form.non_field_errors %}
+        <div role="alert" class="alert alert-error text-sm py-2">
+          {% for error in form.non_field_errors %}<span>{{ error }}</span>{% endfor %}
+        </div>
+      {% endif %}
+      <fieldset class="fieldset">
+        <label class="fieldset-legend" for="file-{{ option.pk }}">File <span class="opacity-60">(PDF, PNG, JPG or JPEG, up to 5 MB)</span></label>
+        <input type="file" name="file" id="file-{{ option.pk }}" accept=".pdf,.png,.jpg,.jpeg"
+               class="file-input file-input-sm w-full{% if form.file.errors %} file-input-error{% endif %}">
+        {% for error in form.file.errors %}<p class="text-error text-sm">{{ error }}</p>{% endfor %}
+      </fieldset>
+      <fieldset class="fieldset">
+        <label class="fieldset-legend" for="note-{{ option.pk }}">Note</label>
+        <textarea name="note" id="note-{{ option.pk }}" rows="2"
+                  class="textarea w-full{% if form.note.errors %} textarea-error{% endif %}">{{ form.note.value|default_if_none:"" }}</textarea>
+        {% for error in form.note.errors %}<p class="text-error text-sm">{{ error }}</p>{% endfor %}
+      </fieldset>
+      <p class="text-xs opacity-60">Add a file, a note, or both.</p>
+      <button type="submit" class="btn btn-primary btn-sm">Submit for review</button>
+    </form>
+  </div>
+</details>

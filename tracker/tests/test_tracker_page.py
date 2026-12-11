@@ -76,3 +76,49 @@ def test_cleared_banner_hidden_until_everything_is_complete(
     response = student_client.get(TRACKER)
     assert response.context["cleared_to_graduate"] is True
     assert 'data-testid="cleared-banner"' in response.content.decode()
+
+
+def test_pending_submission_shows_on_its_card_with_withdraw(
+    student_client, student, submit
+):
+    pending = submit(
+        student, "Intro to Honors Seminar course", Submission.Status.PENDING
+    )
+    pending.note = "Fall 2025 schedule"
+    pending.save()
+
+    content = student_client.get(TRACKER).content.decode()
+    assert "Pending review" in content
+    assert "(+1 pending)" in content
+    assert "Fall 2025 schedule" in content
+    assert f"/tracker/submissions/{pending.pk}/withdraw/" in content
+
+
+def test_reviewed_submissions_have_no_withdraw_button(student_client, student, submit):
+    approved = submit(student, "Intro to Honors Seminar course")
+
+    content = student_client.get(TRACKER).content.decode()
+    assert 'data-testid="submission"' in content
+    assert f"/tracker/submissions/{approved.pk}/withdraw/" not in content
+
+
+def test_submit_forms_only_on_cards_that_accept_submissions(
+    student_client, student, submit, program
+):
+    content = student_client.get(TRACKER).content.decode()
+    intro = program["Intro to Honors Seminar course"]
+    seminar = program["Honors Seminar course"]
+    assert f"/tracker/options/{intro.pk}/submit/" in content
+    assert f"/tracker/options/{seminar.pk}/submit/" not in content
+
+    submit(student, "Intro to Honors Seminar course")
+    submit(student, "Honors Seminar course", Submission.Status.PENDING)
+    submit(student, "Honors Seminar course", Submission.Status.PENDING)
+
+    content = student_client.get(TRACKER).content.decode()
+    assert f"/tracker/options/{intro.pk}/submit/" not in content
+    assert f"/tracker/options/{seminar.pk}/submit/" not in content
+    assert (
+        "You already have enough points pending review to finish this requirement."
+        in content
+    )

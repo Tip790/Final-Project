@@ -1,5 +1,23 @@
+from pathlib import Path
+from uuid import uuid4
+
 from django.conf import settings
+from django.core.exceptions import ValidationError
+from django.core.validators import FileExtensionValidator
 from django.db import models
+
+ALLOWED_EXTENSIONS = ("pdf", "png", "jpg", "jpeg")
+MAX_UPLOAD_BYTES = 5 * 1024 * 1024
+
+
+def submission_upload_to(instance, filename):
+    """Store uploads under a random, unguessable name, keeping the extension."""
+    return f"submissions/{uuid4().hex}{Path(filename).suffix.lower()}"
+
+
+def validate_file_size(file):
+    if file.size > MAX_UPLOAD_BYTES:
+        raise ValidationError("Files must be 5 MB or smaller.")
 
 
 class Requirement(models.Model):
@@ -62,7 +80,14 @@ class Submission(models.Model):
     option = models.ForeignKey(
         RequirementOption, on_delete=models.PROTECT, related_name="submissions"
     )
-    file = models.FileField(upload_to="submissions/", blank=True)
+    file = models.FileField(
+        upload_to=submission_upload_to,
+        blank=True,
+        validators=[
+            FileExtensionValidator(allowed_extensions=ALLOWED_EXTENSIONS),
+            validate_file_size,
+        ],
+    )
     note = models.TextField(blank=True)
     status = models.CharField(
         max_length=10, choices=Status.choices, default=Status.PENDING

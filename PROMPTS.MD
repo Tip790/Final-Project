@@ -28,6 +28,27 @@ Each entry has this shape:
     - **Deviations:** recommendations overridden, follow-up questions asked
     - **Sideways:** failures, wrong turns, and how they were caught
 
+## 2026-12-10 — Implemented Phase 3: student submission lifecycle (submit, withdraw, secure file access)
+
+### Prompts
+1. `/implement @prd/honors-graduation-tracker.md  @plans/honors-graduation-tracker.md  implement Phase 3`
+2. yes, approved
+3. approve, make it pass
+4. approve, continue to behavior 2
+5. approve, keep 404, make it pass
+6. move to behavior 3
+7. what qualifies as a note-only submission in this case?
+8. can we write the test to let note-only submission not return 404?
+9. (answer to the agent's multiple-choice question about what a note-only submission's file URL should return) The note-only submission should go through and not fail if it doesn't have an attached file
+10. I see, approve the test
+11. continue with the rest of phase 3
+12. manual check passed, write PROMPTS.md then commit to github
+
+### Summary
+- **Outcome:** Built three behaviors with TDD, each RED on an assertion and then GREEN after approval: (1) `can_submit` in `tracker/progress.py` refuses a locked tier (naming the blockers), a complete requirement, or a requirement whose approved plus pending points already reach the target, each with a plain-language reason; (2) a student can withdraw only their own pending submission, which deletes the row and its file, and every other withdraw (approved, rejected, undone, or another student's) is a 404; (3) the file view at `/submissions/<pk>/file/` serves the file to its owner and staff, gives a 404 to other students and to submissions with no file, and sends logged-out visitors to login. Then built the rest normally: random upload names and PDF/PNG/JPG/JPEG plus 5 MB validators on the model (migration `0002`), a `SubmissionForm` requiring a file or a note, the submit view, HTMX grid re-renders for submit and withdraw with POST-redirect fallbacks, and cards showing "+N pending", a "Pending review" badge, the student's submissions (status, note, file link, feedback, Withdraw on pending ones), one submit form per option, and the reason when a card can't take submissions. `MEDIA_ROOT` was added (with `media/` gitignored) and an autouse fixture keeps test uploads in a temp folder. 56 tests pass, and `ruff check`, `ruff format --check`, `manage.py check` and the missing-migrations check are clean. The manual browser check passed.
+- **Deviations:** I approved all three behaviors and tests, and kept 404 (rather than 403) for every refused withdraw. On behavior 3 I asked what "note-only submission" meant and whether it could avoid a 404, because I read the 404 as the submission itself failing. The agent explained that submitting a note-only proof works (PRD story 16) and that the 404 applies only to the file-download URL, which has nothing to serve, so I kept the test as written. At the agent's suggestion, the note-only case in the test was given a real note so its data matched its name; the assertions did not change.
+- **Sideways:** The agent's first description of the note-only case didn't make clear that the 404 was from the download URL, not from submitting, which caused two rounds of clarification; the test's `note_only` submission also had no note at first. A test written during the normal build caught a real bug: a refused submission (such as one posted to a now-locked requirement) had nowhere to show its reason, because a refused card renders no form. The reason now shows in an alert above the grid. An edit script failed at first because a bare `python` isn't on PATH and was rerun with `uv run python`. `ruff format` reformatted 3 files.
+
 ## 2026-12-10 — Implemented Phase 2: models, progress rules, read-only student tracker, and seed command
 
 ### Prompts

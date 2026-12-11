@@ -1,4 +1,9 @@
 <div id="tracker-grid">
+  {% if submit_error %}
+    <div role="alert" class="alert alert-error mb-4" data-testid="submit-error">
+      <span>Your submission was not sent. {{ submit_error }}</span>
+    </div>
+  {% endif %}
   {% if cleared_to_graduate %}
     <div role="alert" class="alert alert-success mb-4" data-testid="cleared-banner">
       <span class="font-semibold">All requirements complete: cleared to graduate!</span>
