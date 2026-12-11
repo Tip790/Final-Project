@@ -4,9 +4,11 @@ Honors Graduation Tracker: a Django web app for tracking honors students' gradua
 
 ## Stack
 
-- Python and Django, managed with **uv**
-- Django templates, Tailwind CSS, DaisyUI, HTMX (`django-htmx`)
-- pytest with pytest-django; Ruff for linting and formatting
+- Python 3.14 and Django 6.1, managed with **uv** (dependencies in `pyproject.toml`, locked in `uv.lock`)
+- SQLite database for development
+- Django templates; Tailwind CSS v4 and DaisyUI 5 loaded from a CDN (no front-end build step)
+- HTMX via `django-htmx` (middleware plus its bundled script)
+- pytest with pytest-django; Ruff with default rules for linting and formatting (config in `pyproject.toml`)
 
 ## Architecture decisions
 
