@@ -1,6 +1,7 @@
 from tracker.models import Requirement, Submission
 from tracker.progress import (
     completed_count,
+    completed_requirements_by_student,
     is_cleared_to_graduate,
     student_progress,
 )
@@ -129,3 +130,25 @@ def test_undoing_an_earlier_approval_flags_later_approved_work_as_out_of_order(
     assert after["Mock Interview or Presentation"].out_of_order is False
     assert after["Honors Capstone"].out_of_order is False
     assert after["Intro to Honors Seminar"].out_of_order is False
+
+
+def test_completed_requirements_by_student_matches_student_progress(
+    student, submit, django_user_model
+):
+    """The bulk count used by the staff list agrees with each student's tracker."""
+    other = django_user_model.objects.create_user(username="other")
+    nobody = django_user_model.objects.create_user(username="nobody")
+    for option in ALL_COMPLETE:
+        submit(student, option)
+    submit(other, "Intro to Honors Seminar course")
+    submit(other, "Honors core class")
+    submit(other, "Honors Seminar course", Submission.Status.PENDING)
+
+    completed = completed_requirements_by_student([student, other, nobody])
+
+    for user in (student, other, nobody):
+        expected = {p.requirement.pk for p in student_progress(user) if p.complete}
+        assert completed[user.pk] == expected
+    assert len(completed[student.pk]) == 5
+    assert completed[other.pk] == {Requirement.objects.get(tier=1).pk}
+    assert completed[nobody.pk] == set()

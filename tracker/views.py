@@ -1,18 +1,22 @@
 from collections import defaultdict
+from dataclasses import dataclass
 
 from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
+from django.core.paginator import Paginator
+from django.db.models import Count, Q
 from django.http import FileResponse, Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
+from django.views.decorators.vary import vary_on_headers
 
 from accounts.decorators import staff_required
 
 from . import progress as rules
 from .forms import StaffCreditForm, SubmissionForm
-from .models import RequirementOption, Submission
+from .models import Requirement, RequirementOption, Submission
 
 User = get_user_model()
 
@@ -157,6 +161,83 @@ def add_credit(request, pk):
         reviewed_at=timezone.now(),
     )
     return student_updated(request, student)
+
+
+@dataclass
+class StudentRow:
+    """One line of the staff student list."""
+
+    student: object
+    completed: set  # pks of the requirements this student has completed
+    pending_count: int = 0
+
+
+STUDENTS_PER_PAGE = 20
+
+
+@staff_required
+@vary_on_headers("HX-Request")
+def student_list(request):
+    """Active students with their progress: search, filter, sort, 20 per page.
+
+    Everything is in the query string, so it works as a plain GET form. For
+    HTMX (not a history restore) only the results table is returned.
+    """
+    query = request.GET.get("q", "").strip()
+    pending_only = bool(request.GET.get("pending"))
+    missing = request.GET.get("missing", "")
+    missing = int(missing) if missing.isdigit() else None
+    sort = "progress" if request.GET.get("sort") == "progress" else "username"
+
+    students = User.objects.filter(is_active=True, is_staff=False)
+    if query:
+        students = students.filter(
+            Q(username__icontains=query)
+            | Q(first_name__icontains=query)
+            | Q(last_name__icontains=query)
+        )
+    if pending_only:
+        students = students.filter(
+            submissions__status=Submission.Status.PENDING
+        ).distinct()
+    students = list(students.order_by("username"))
+
+    completed = rules.completed_requirements_by_student(students)
+    pending_counts = dict(
+        Submission.objects.filter(
+            student__in=students, status=Submission.Status.PENDING
+        )
+        .values_list("student")
+        .annotate(n=Count("pk"))
+    )
+    rows = [
+        StudentRow(s, completed[s.pk], pending_counts.get(s.pk, 0)) for s in students
+    ]
+    if missing is not None:
+        rows = [row for row in rows if missing not in row.completed]
+    if sort == "progress":
+        # Most requirements completed first; sorted() is stable, so ties stay A-Z.
+        rows = sorted(rows, key=lambda row: len(row.completed), reverse=True)
+
+    requirements = list(Requirement.objects.all())
+    context = {
+        "page_obj": Paginator(rows, STUDENTS_PER_PAGE).get_page(
+            request.GET.get("page")
+        ),
+        "requirements": requirements,
+        "total_requirements": len(requirements),
+        "q": query,
+        "pending_only": pending_only,
+        "missing": missing,
+        "sort": sort,
+    }
+    partial = request.htmx and not request.htmx.history_restore_request
+    template = (
+        "tracker/partials/student_results.html"
+        if partial
+        else "tracker/student_list.html"
+    )
+    return render(request, template, context)
 
 
 @staff_required

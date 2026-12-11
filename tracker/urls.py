@@ -14,6 +14,7 @@ urlpatterns = [
     ),
     path("submissions/<int:pk>/file/", views.submission_file, name="submission_file"),
     path("staff/queue/", views.review_queue, name="review_queue"),
+    path("staff/students/", views.student_list, name="student_list"),
     path("staff/students/<int:pk>/credit/", views.add_credit, name="add_credit"),
     path("staff/students/<int:pk>/", views.student_detail, name="student_detail"),
     path(

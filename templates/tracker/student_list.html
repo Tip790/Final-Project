@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Students · Honors Graduation Tracker{% endblock %}
+{% block content %}
+<div class="flex items-baseline justify-between gap-4">
+  <h1 class="text-2xl font-bold">Students</h1>
+  <p class="text-sm opacity-70">Active students and their progress.</p>
+</div>
+
+<form method="get" action="{% url 'tracker:student_list' %}" role="search"
+      class="mt-4 flex flex-wrap items-end gap-3 rounded-box bg-base-100 p-4 shadow-sm"
+      hx-get="{% url 'tracker:student_list' %}" hx-target="#student-results" hx-push-url="true"
+      hx-trigger="submit, change, input changed delay:300ms from:#id_q" hx-sync="this:replace">
+  <label class="form-control">
+    <span class="label-text text-sm">Search</span>
+    <input type="search" id="id_q" name="q" value="{{ q }}" class="input input-sm w-64"
+           placeholder="Username, first or last name">
+  </label>
+  <label class="form-control">
+    <span class="label-text text-sm">Missing requirement</span>
+    <select name="missing" class="select select-sm w-64">
+      <option value="">Any</option>
+      {% for req in requirements %}
+        <option value="{{ req.pk }}"{% if req.pk == missing %} selected{% endif %}>{{ req.name }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label class="form-control">
+    <span class="label-text text-sm">Sort by</span>
+    <select name="sort" class="select select-sm">
+      <option value="username"{% if sort == "username" %} selected{% endif %}>Username (A–Z)</option>
+      <option value="progress"{% if sort == "progress" %} selected{% endif %}>Progress (most complete first)</option>
+    </select>
+  </label>
+  <label class="label cursor-pointer gap-2 pb-1">
+    <input type="checkbox" name="pending" value="1" class="checkbox checkbox-sm"{% if pending_only %} checked{% endif %}>
+    <span class="text-sm">Has pending submissions</span>
+  </label>
+  <button type="submit" class="btn btn-primary btn-sm">Apply</button>
+  <a href="{% url 'tracker:student_list' %}" class="btn btn-ghost btn-sm">Clear</a>
+</form>
+
+<div id="student-results" class="mt-4">
+  {% include "tracker/partials/student_results.html" %}
+</div>
+{% endblock %}

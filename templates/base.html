@@ -17,6 +17,7 @@
       {% if user.is_authenticated %}
         {% if user.is_staff %}
           <a href="{% url 'tracker:review_queue' %}" class="btn btn-ghost btn-sm">Review queue</a>
+          <a href="{% url 'tracker:student_list' %}" class="btn btn-ghost btn-sm">Students</a>
         {% else %}
           <a href="{% url 'tracker:my_tracker' %}" class="btn btn-ghost btn-sm">My tracker</a>
         {% endif %}

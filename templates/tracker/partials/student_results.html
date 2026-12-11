@@ -1,0 +1,62 @@
+{% with paginator=page_obj.paginator %}
+<p class="mb-2 text-sm opacity-70" data-testid="student-count">{{ paginator.count }} student{{ paginator.count|pluralize }}</p>
+{% if page_obj.object_list %}
+  <div class="overflow-x-auto rounded-box bg-base-100 shadow-sm">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Student</th>
+          <th>Progress</th>
+          <th>Pending</th>
+          <th class="text-right"></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in page_obj %}
+          <tr data-testid="student-row">
+            <td>
+              <a class="font-semibold link link-hover" href="{% url 'tracker:student_detail' row.student.pk %}">{{ row.student.get_full_name|default:row.student.username }}</a>
+              <div class="text-xs opacity-60">{{ row.student.username }}</div>
+            </td>
+            <td>
+              <div class="flex items-center gap-2">
+                <progress class="progress progress-primary w-24" value="{{ row.completed|length }}" max="{{ total_requirements }}"></progress>
+                <span class="text-sm whitespace-nowrap">{{ row.completed|length }} of {{ total_requirements }}</span>
+              </div>
+            </td>
+            <td>
+              {% if row.pending_count %}
+                <span class="badge badge-warning badge-sm">{{ row.pending_count }} pending</span>
+              {% else %}
+                <span class="text-sm opacity-50">None</span>
+              {% endif %}
+            </td>
+            <td class="text-right">
+              <a class="btn btn-ghost btn-xs" href="{% url 'tracker:student_detail' row.student.pk %}">View tracker</a>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if paginator.num_pages > 1 %}
+    <nav class="mt-4 flex items-center justify-center gap-2" aria-label="Pagination" data-testid="pagination">
+      {% if page_obj.has_previous %}
+        <a class="btn btn-sm" href="{% querystring page=page_obj.previous_page_number %}"
+           hx-get="{% querystring page=page_obj.previous_page_number %}" hx-target="#student-results" hx-push-url="true">« Previous</a>
+      {% endif %}
+      <span class="text-sm">Page {{ page_obj.number }} of {{ paginator.num_pages }}</span>
+      {% if page_obj.has_next %}
+        <a class="btn btn-sm" href="{% querystring page=page_obj.next_page_number %}"
+           hx-get="{% querystring page=page_obj.next_page_number %}" hx-target="#student-results" hx-push-url="true">Next »</a>
+      {% endif %}
+    </nav>
+  {% endif %}
+{% else %}
+  <div class="rounded-box bg-base-100 p-6 text-center shadow-sm" data-testid="students-empty">
+    <p class="font-semibold">No students match.</p>
+    <p class="text-sm opacity-70">Try a different search or clear the filters.</p>
+  </div>
+{% endif %}
+{% endwith %}

@@ -28,6 +28,24 @@ Each entry has this shape:
     - **Deviations:** recommendations overridden, follow-up questions asked
     - **Sideways:** failures, wrong turns, and how they were caught
 
+## 2026-12-10 — Implemented Phase 6: staff student list (search, filters, sort, pagination, HTMX)
+
+### Prompts
+1. `/implement @prd/honors-graduation-tracker.md  @plans/honors-graduation-tracker.md implement phase 6`
+2. yes, approved
+3. approve, make it pass
+4. approve, continue to behavior 2
+5. approve, make it pass
+6. approve, continue to behavior 3
+7. approve, make it pass
+8. finish phase 6
+9. manual check passed, write PROMPTS.md then commit to github
+
+### Summary
+- **Outcome:** Built three behaviors with TDD, each RED on an assertion and then GREEN after approval: (1) `/staff/students/` lists only active, non-staff users (default username A–Z) and `?q=` matches username, first name or last name, ignoring case; (2) `?pending=1` keeps students with a pending submission and `?missing=<requirement pk>` keeps students who have not completed that requirement, alone and combined with search, with completion worked out from approved points by the new `completed_requirements_by_student()` in `tracker/progress.py` (mixed options combine; undone, rejected and pending work counts for nothing; a locked requirement still counts as missing); (3) `?sort=progress` orders by requirements completed, most first, with ties A–Z. Then built the rest normally: the page with a search box, "Missing requirement" and "Sort by" dropdowns, a "Has pending submissions" checkbox, Apply and Clear; a results partial with a student count, name, username, an "N of 5" progress bar, a pending-count badge, links to the student detail page, and an empty state; 20 per page with Previous/Next links built by Django's `{% querystring %}` so search, filter and sort are kept; HTMX on the form (300 ms after typing, on any change, or on submit) and on page links that swaps only `#student-results` and pushes the URL; the full page for HTMX history-restore requests and `Vary: HX-Request`; bad `missing`, `sort` and `page` values are ignored; and a "Students" link in the staff nav. Tests cover access (login redirect, student 403, admin allowed), pagination and kept parameters, page contents, the HTMX partial, and a rules test checking the bulk count against each student's tracker. 120 tests pass, and `ruff check`, `ruff format --check`, `manage.py check` and the missing-migrations check are clean. The manual browser check passed.
+- **Deviations:** None from the recommendations. I approved all three behaviors and tests as proposed, including the agent's choices of the `pending=1` and `missing=<pk>` parameter names, that a locked requirement counts as missing, and that progress sort puts the most complete students first (the agent offered least complete first as the alternative).
+- **Sideways:** Nothing failed. Before the first test the agent added a stub URL, view and template so the test would fail on an assertion rather than `NoReverseMatch`. The "missing" filter and progress sort run in Python over every matching active student, which the agent noted as an acceptable trade-off for the program's size. The seed has only one demo student, so the manual check needed a shell one-liner to create 25 extra students for pagination and sorting. `ruff format` reformatted one file.
+
 ## 2026-12-10 — Implemented Phase 5: staff student detail and corrections (undo, add credit, out-of-order flags)
 
 ### Prompts

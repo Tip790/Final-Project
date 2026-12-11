@@ -50,6 +50,31 @@ def student_progress(student):
     return progress
 
 
+def completed_requirements_by_student(students):
+    """{student pk: set of completed requirement pks} for many students at once.
+
+    Uses the same rule as `student_progress`: a requirement is complete when its
+    approved points reach `points_needed`. One query for all the submissions.
+    """
+    from .models import Requirement, Submission
+
+    needed = dict(Requirement.objects.values_list("pk", "points_needed"))
+    approved = Submission.objects.filter(
+        student__in=students, status=Submission.Status.APPROVED
+    ).select_related("option")
+    by_student = {student.pk: [] for student in students}
+    for sub in approved:
+        by_student[sub.student_id].append(sub)
+    return {
+        student_pk: {
+            req_pk
+            for req_pk, earned in points_by_requirement(subs).items()
+            if earned >= needed[req_pk]
+        }
+        for student_pk, subs in by_student.items()
+    }
+
+
 def apply_tier_locks(progress):
     """Lock each requirement while any requirement in a lower tier is incomplete.
 
