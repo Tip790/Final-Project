@@ -7,6 +7,18 @@
   <link href="https://cdn.jsdelivr.net/npm/daisyui@5" rel="stylesheet" type="text/css">
   <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
   {% htmx_script %}
+  <script>
+    // Keep the same tracker requirement rows open when HTMX re-renders the grid.
+    let openRows = [];
+    document.addEventListener("htmx:beforeSwap", (event) => {
+      if (event.detail.target.id !== "tracker-grid") return;
+      openRows = [...event.detail.target.querySelectorAll("details[data-requirement-row][open]")].map((row) => row.id);
+    });
+    document.addEventListener("htmx:afterSettle", () => {
+      for (const id of openRows) document.getElementById(id)?.setAttribute("open", "");
+      openRows = [];
+    });
+  </script>
 </head>
 <body class="min-h-screen bg-base-200" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
   <nav class="navbar bg-base-100 shadow-sm px-4">

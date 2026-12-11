@@ -73,7 +73,7 @@ def my_tracker(request):
 def submit_proof(request, pk):
     """Submit proof toward one option. Refused with a reason when not eligible.
 
-    A refused card shows no form, so the reason goes in an alert above the grid.
+    A refused requirement shows no form, so the reason goes in an alert above the grid.
     """
     option = get_object_or_404(RequirementOption, pk=pk)
     allowed, reason = rules.can_submit(request.user, option)
@@ -86,7 +86,12 @@ def submit_proof(request, pk):
         submission.option = option
         submission.save()
         return tracker_updated(request)
-    return render_tracker(request, submit_form=form, submit_option_id=option.pk)
+    return render_tracker(
+        request,
+        submit_form=form,
+        submit_option_id=option.pk,
+        submit_requirement_id=option.requirement_id,
+    )
 
 
 @require_POST

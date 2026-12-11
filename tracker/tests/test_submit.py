@@ -1,3 +1,5 @@
+import re
+
 import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.urls import reverse
@@ -127,3 +129,18 @@ def test_htmx_withdraw_returns_the_grid(student_client, student, submit):
     assert response.status_code == 200
     assert response.content.decode().lstrip().startswith('<div id="tracker-grid">')
     assert not Submission.objects.exists()
+
+
+def open_requirement_rows(content):
+    """Ids of the requirement rows rendered open (expanded)."""
+    return re.findall(r'<details[^>]*id="(requirement-\d+)"[^>]*\bopen\b', content)
+
+
+def test_invalid_submit_reopens_only_that_requirements_row(student_client, program):
+    intro = program["Intro to Honors Seminar course"]
+
+    assert open_requirement_rows(student_client.get(TRACKER).content.decode()) == []
+    response = student_client.post(submit_url(intro), {}, **HTMX)
+
+    rows = open_requirement_rows(response.content.decode())
+    assert rows == [f"requirement-{intro.requirement_id}"]

@@ -29,9 +29,12 @@
     <p class="opacity-70">No requirements have been set up yet.</p>
   {% endif %}
 
-  <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+  {% if progress %}
+    <p class="text-sm opacity-70 mb-2">Open a requirement to see its details{% if student.pk == user.pk %} and submit proof{% endif %}.</p>
+  {% endif %}
+  <div class="join join-vertical w-full">
     {% for item in progress %}
-      {% include "tracker/partials/requirement_card.html" %}
+      {% include "tracker/partials/requirement_row.html" %}
     {% endfor %}
   </div>
 </div>

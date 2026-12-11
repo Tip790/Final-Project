@@ -1,0 +1,97 @@
+{% with req=item.requirement %}
+<details class="collapse collapse-arrow join-item border border-base-300 bg-base-100{% if item.locked %} opacity-80{% endif %}"
+         id="requirement-{{ req.pk }}" data-requirement-row
+         {% if credit_requirement_id == req.pk or submit_requirement_id == req.pk %}open{% endif %}>
+  <summary class="collapse-title pe-12">
+    <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+      <span class="badge badge-sm badge-neutral badge-outline shrink-0">Tier {{ req.tier }}</span>
+      <span class="font-semibold grow min-w-48">{{ req.name }}</span>
+      {% if staff_view and item.out_of_order %}
+        <span class="badge badge-warning badge-sm">Out of order</span>
+      {% endif %}
+      <span class="flex items-center gap-2 shrink-0">
+        <progress class="progress {% if item.complete %}progress-success{% else %}progress-primary{% endif %} w-24" value="{{ item.points_earned }}" max="{{ req.points_needed }}"></progress>
+        <span class="text-sm tabular-nums" data-testid="points">{{ item.points_earned }} / {{ req.points_needed }} points{% if item.points_pending %} <span class="opacity-70">(+{{ item.points_pending }} pending)</span>{% endif %}</span>
+      </span>
+      <span class="shrink-0 w-28 text-right">
+        {% if item.complete %}
+          <span class="badge badge-success">Complete</span>
+        {% elif item.locked %}
+          <span class="badge badge-ghost">Locked</span>
+        {% elif item.points_earned %}
+          <span class="badge badge-warning">In progress</span>
+        {% elif item.points_pending %}
+          <span class="badge badge-info">Pending review</span>
+        {% else %}
+          <span class="badge badge-outline">Not started</span>
+        {% endif %}
+      </span>
+    </div>
+  </summary>
+
+  <div class="collapse-content space-y-4">
+    {% if staff_view and item.out_of_order %}
+      <p class="alert alert-warning alert-soft py-2 text-sm" data-testid="out-of-order">
+        <span><span class="font-semibold">Out of order:</span> this requirement has approved work, but its tier is locked again. Finish first: {{ item.blockers|join:", " }}</span>
+      </p>
+    {% endif %}
+
+    {% if req.description %}<p class="text-sm">{{ req.description }}</p>{% endif %}
+
+    {% if item.locked %}
+      <p class="text-sm text-warning-content bg-warning/20 rounded p-2">
+        Locked. Finish first: {{ item.blockers|join:", " }}
+      </p>
+    {% endif %}
+
+    <div class="grid gap-4 lg:grid-cols-2">
+      <div class="space-y-4">
+        <div>
+          <p class="text-sm font-semibold">Ways to complete</p>
+          <ul class="text-sm list-disc ml-5">
+            {% for option in req.options.all %}
+              <li>{{ option.name }} ({{ option.points }} pt{{ option.points|pluralize }})</li>
+            {% endfor %}
+          </ul>
+        </div>
+
+        {% if item.submissions %}
+          <div>
+            <p class="text-sm font-semibold mb-1">Submissions</p>
+            <ul class="space-y-2">
+              {% for sub in item.submissions %}
+                {% include "tracker/partials/submission_row.html" %}
+              {% endfor %}
+            </ul>
+          </div>
+        {% endif %}
+      </div>
+
+      <div class="space-y-2">
+        {% if student.pk == user.pk %}
+          {% if item.can_submit %}
+            <p class="text-sm font-semibold">Submit proof</p>
+            {% for option in req.options.all %}
+              {% if submit_option_id == option.pk %}
+                {% include "tracker/partials/submit_form.html" with form=submit_form %}
+              {% else %}
+                {% include "tracker/partials/submit_form.html" with form=None %}
+              {% endif %}
+            {% endfor %}
+          {% elif not item.locked and not item.complete %}
+            <p class="text-sm opacity-70" data-testid="submit-reason">{{ item.submit_reason }}</p>
+          {% endif %}
+        {% endif %}
+
+        {% if staff_view and not item.locked %}
+          {% if credit_requirement_id == req.pk %}
+            {% include "tracker/partials/credit_form.html" with form=credit_form %}
+          {% else %}
+            {% include "tracker/partials/credit_form.html" with form=None %}
+          {% endif %}
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</details>
+{% endwith %}

@@ -28,6 +28,21 @@ Each entry has this shape:
     - **Deviations:** recommendations overridden, follow-up questions asked
     - **Sideways:** failures, wrong turns, and how they were caught
 
+## 2026-12-10 — Implemented Phase 7: admin site, file cleanup on delete, README, and a list-style tracker layout
+
+### Prompts
+1. `/implement @prd/honors-graduation-tracker.md  @plans/honors-graduation-tracker.md  implement Phase 7`
+2. approved
+3. approved, make it pass
+4. finish phase 7
+5. the manual check passed, but can you change the tracker website to display the requirements as a line with dropdowns to submit, instead of the boxes we have right now.
+6. looks way better, continue with the rest of phase 7
+
+### Summary
+- **Outcome:** Built one behavior with TDD, RED on an assertion and then GREEN after approval: deleting a student with the admin's bulk "delete selected" action removes their submissions and their uploaded files from storage, and leaves other students' files alone. It is a `post_delete` receiver on `Submission` in `tracker/signals.py` (loaded from `TrackerConfig.ready()`), which deletes the file only after the transaction commits, so it covers CASCADE, bulk deletes and single deletes. Then built the rest normally: admin registrations for `Requirement` (tier and points editable in the list, options inline), `RequirementOption` and `Submission` (filters, search, and the file shown as a link to the authenticated file view rather than a public media URL), plus list columns and filters on the `User` admin. Six more tests in `tracker/tests/test_admin.py` drive the real admin pages: points and tier edits recalculate progress immediately (including a complete student going back to incomplete), requirements and options with submissions can't be deleted, deleting a reviewer keeps their reviews with `reviewed_by` cleared, admins can deactivate students and toggle staff status (with the effect on staff pages), staff can open `/admin/` but get 403 on every model page, and admins can open every admin page. The README now covers setup, seeding, demo accounts, the rules, live recalculation after admin edits, admin protections, file privacy, and the test and lint commands. After the manual check, the tracker grid was redesigned at my request: requirements are now one stacked list of lines (tier, name, progress bar, points, status badge) that drop down to show details, submissions and the per-option submit forms. A small script in `base.html` keeps open lines open across HTMX re-renders, and a line with a form error opens itself (one new test). The staff detail page shares the template, so it got the same layout. `requirement_card.html` was replaced by `requirement_row.html`. 128 tests pass, and `ruff check`, `ruff format --check`, `manage.py check` and the missing-migrations check are clean. The manual browser check passed.
+- **Deviations:** I approved the single TDD behavior and its test as proposed, including the agent's view that the other Phase 7 criteria (PROTECT, SET_NULL, live recalculation, staff admin permissions) would pass at once and so weren't TDD candidates. After the manual check passed, I asked for a layout change outside the plan: requirements as lines with dropdowns instead of cards. The agent read this as a vertical list of expandable lines and offered a horizontal timeline or a single option dropdown as alternatives. I accepted the list layout.
+- **Sideways:** Nothing failed. The new admin tests were first appended with imports in the middle of the file (`noqa: E402`), which the agent moved to the top before running them. The student withdraw view still deletes its file straight away, so the new receiver's later delete finds nothing; Django ignores the missing file, and the view was left as it was so its approved Phase 3 test still holds. The new layout was checked by tests and by my own look in the browser; the agent did not view it in a browser itself.
+
 ## 2026-12-10 — Implemented Phase 6: staff student list (search, filters, sort, pagination, HTMX)
 
 ### Prompts
