@@ -1,8 +1,10 @@
 from collections import defaultdict
 
+from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.http import FileResponse, Http404
+from django.http import FileResponse, Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from accounts.decorators import staff_required
@@ -110,5 +112,66 @@ def submission_file(request, pk):
 
 @staff_required
 def review_queue(request):
-    """All pending submissions. Placeholder until Phase 4."""
-    return render(request, "tracker/review_queue.html")
+    """Every pending submission from active students, oldest first."""
+    submissions = (
+        Submission.objects.filter(
+            status=Submission.Status.PENDING, student__is_active=True
+        )
+        .select_related("student", "option__requirement")
+        .order_by("created_at", "pk")
+    )
+    return render(request, "tracker/review_queue.html", {"submissions": submissions})
+
+
+def queue_updated(request):
+    """After a review: an empty response for HTMX (removing the row), else a redirect."""
+    if request.htmx:
+        return HttpResponse("")
+    return redirect("tracker:review_queue")
+
+
+def queue_refused(request, submission, reason):
+    """A refused review: the row again with the reason for HTMX, else a message."""
+    if request.htmx:
+        return render(
+            request,
+            "tracker/partials/queue_row.html",
+            {"sub": submission, "row_error": reason},
+        )
+    messages.error(request, reason)
+    return redirect("tracker:review_queue")
+
+
+@require_POST
+@staff_required
+def approve_submission(request, pk):
+    """Approve a pending submission with optional feedback for the student.
+
+    Records the reviewer and time. Refused, with the reason, while its tier is locked.
+    """
+    submission = get_object_or_404(Submission, pk=pk, status=Submission.Status.PENDING)
+    allowed, reason = rules.can_approve(submission)
+    if not allowed:
+        return queue_refused(request, submission, reason)
+    feedback = request.POST.get("feedback", "").strip()
+    record_review(submission, Submission.Status.APPROVED, request.user, feedback)
+    return queue_updated(request)
+
+
+@require_POST
+@staff_required
+def reject_submission(request, pk):
+    """Reject a pending submission with optional feedback for the student."""
+    submission = get_object_or_404(Submission, pk=pk, status=Submission.Status.PENDING)
+    feedback = request.POST.get("feedback", "").strip()
+    record_review(submission, Submission.Status.REJECTED, request.user, feedback)
+    return queue_updated(request)
+
+
+def record_review(submission, status, reviewer, feedback=""):
+    """Set a reviewed status and record who reviewed it and when."""
+    submission.status = status
+    submission.reviewed_by = reviewer
+    submission.reviewed_at = timezone.now()
+    submission.feedback = feedback
+    submission.save(update_fields=["status", "reviewed_by", "reviewed_at", "feedback"])

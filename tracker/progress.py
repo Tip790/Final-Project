@@ -84,12 +84,29 @@ def submit_eligibility(item):
 
 def can_submit(student, option):
     """Whether `student` may submit toward `option`: (allowed, reason)."""
-    item = next(
-        p
-        for p in student_progress(student)
-        if p.requirement.pk == option.requirement_id
+    return submit_eligibility(requirement_progress(student, option.requirement_id))
+
+
+def requirement_progress(student, requirement_id):
+    """The student's RequirementProgress for one requirement."""
+    return next(
+        p for p in student_progress(student) if p.requirement.pk == requirement_id
     )
-    return submit_eligibility(item)
+
+
+def can_approve(submission):
+    """Whether staff may approve this submission now: (allowed, reason).
+
+    Allowed only while its requirement's tier is unlocked for the student.
+    """
+    item = requirement_progress(submission.student, submission.option.requirement_id)
+    if item.locked:
+        blockers = ", ".join(item.blockers)
+        return False, (
+            f"{item.requirement.name} is locked for {submission.student}. "
+            f"They must finish first: {blockers}."
+        )
+    return True, ""
 
 
 def completed_count(progress):

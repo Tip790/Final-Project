@@ -28,6 +28,25 @@ Each entry has this shape:
     - **Deviations:** recommendations overridden, follow-up questions asked
     - **Sideways:** failures, wrong turns, and how they were caught
 
+## 2026-12-10 — Implemented Phase 4: staff review queue (approve, reject, tier-lock refusal, feedback)
+
+### Prompts
+1. `/implement @prd/honors-graduation-tracker.md  @plans/honors-graduation-tracker.md  implement Phase 4`
+2. approved, continue
+3. approved, continue
+4. approve, continue to behavior 2
+5. make it pass
+6. continue
+7. approve, make it pass
+8. continue with the rest of phase 4
+9. make sure staff feedback on approval shows to the student as well
+10. manual check passed, write PROMPTS.md then commit to github
+
+### Summary
+- **Outcome:** Built three behaviors with TDD, each RED on an assertion and then GREEN after approval: (1) `/staff/queue/` lists only pending submissions from active students, oldest first; (2) approve and reject set the status and record `reviewed_by` and `reviewed_at`, and reject saves optional feedback; (3) approving in a locked tier is refused with a plain-language reason naming the blockers, and the same submission becomes approvable once lower tiers are complete. The lock rule is `can_approve()` in `tracker/progress.py` (with a shared `requirement_progress()` helper that `can_submit` now uses). Then built the rest normally: a queue table (student, requirement/option/points/tier, date, note, file link, one feedback box with Approve and Reject buttons, an empty state); POST-redirect fallbacks, with Django messages now shown in `base.html`; HTMX that removes the row in place on success and keeps the row with the reason on a refused approval; only pending submissions can be reviewed (others 404); students get 403, logged-out visitors go to login, GET gives 405. Tests also cover the student seeing rejection feedback and resubmitting afterward. 76 tests pass, and `ruff check`, `ruff format --check`, `manage.py check` and the missing-migrations check are clean. The manual browser check passed.
+- **Deviations:** I approved all three behaviors and tests as proposed, including the agent's choices that a refused approval redirects with a flash message (not an error status) and that reject is allowed in any tier. After the build, I asked for staff feedback on approvals to show to the student too, which goes beyond the PRD (it only mentions rejection feedback). Approve now saves optional feedback, the queue row shares one feedback box between both buttons, and approval feedback shows in green on the student's card (rejection stays red). This changed what behavior 2's approved test asserts (feedback saved instead of empty); the agent made the change on my direct request rather than sending it back for a separate re-approval.
+- **Sideways:** On behavior 1 and behavior 2 the first run failed on scaffolding (`KeyError` for a missing context key, then `NoReverseMatch` for missing URLs), not an assertion; the agent added an empty context list and stub views and re-ran to get a real RED. Behavior 3's test first had a misleading comment ("Intro is still pending" when no Intro submission existed) and two awkward setup loops; both were tidied before the test was shown. The manual check for a locked-tier refusal needs a shell one-liner, because students can't submit to locked tiers and the admin site isn't set up until Phase 7. `ruff format` reformatted one file.
+
 ## 2026-12-10 — Implemented Phase 3: student submission lifecycle (submit, withdraw, secure file access)
 
 ### Prompts

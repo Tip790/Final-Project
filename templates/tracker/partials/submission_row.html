@@ -8,7 +8,7 @@
   {% if sub.file %}
     <a class="link link-primary" href="{% url 'tracker:submission_file' sub.pk %}" target="_blank" rel="noopener">View file</a>
   {% endif %}
-  {% if sub.feedback %}<p class="text-error">Staff feedback: {{ sub.feedback }}</p>{% endif %}
+  {% if sub.feedback %}<p class="{% if sub.status == 'rejected' %}text-error{% elif sub.status == 'approved' %}text-success{% else %}opacity-80{% endif %}">Staff feedback: {{ sub.feedback }}</p>{% endif %}
   {% if sub.status == "pending" and sub.student_id == user.pk %}
     <form method="post" action="{% url 'tracker:withdraw_submission' sub.pk %}"
           hx-post="{% url 'tracker:withdraw_submission' sub.pk %}" hx-target="#tracker-grid" hx-swap="outerHTML"

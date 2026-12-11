@@ -1,5 +1,34 @@
 {% extends "base.html" %}
+{% block title %}Review queue · Honors Graduation Tracker{% endblock %}
 {% block content %}
-<h1 class="text-2xl font-bold">Review queue</h1>
-<p class="mt-2 opacity-70">Pending submissions will appear here.</p>
+<div class="flex items-baseline justify-between gap-4">
+  <h1 class="text-2xl font-bold">Review queue</h1>
+  <p class="text-sm opacity-70">Pending submissions from all students, oldest first.</p>
+</div>
+
+{% if submissions %}
+  <div class="mt-4 overflow-x-auto rounded-box bg-base-100 shadow-sm">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Student</th>
+          <th>Requirement</th>
+          <th>Submitted</th>
+          <th>Proof</th>
+          <th class="text-right">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for sub in submissions %}
+          {% include "tracker/partials/queue_row.html" %}
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% else %}
+  <div class="mt-4 rounded-box bg-base-100 p-6 text-center shadow-sm" data-testid="queue-empty">
+    <p class="font-semibold">Nothing to review.</p>
+    <p class="text-sm opacity-70">New student submissions will appear here.</p>
+  </div>
+{% endif %}
 {% endblock %}

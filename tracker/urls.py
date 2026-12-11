@@ -14,4 +14,14 @@ urlpatterns = [
     ),
     path("submissions/<int:pk>/file/", views.submission_file, name="submission_file"),
     path("staff/queue/", views.review_queue, name="review_queue"),
+    path(
+        "staff/submissions/<int:pk>/approve/",
+        views.approve_submission,
+        name="approve_submission",
+    ),
+    path(
+        "staff/submissions/<int:pk>/reject/",
+        views.reject_submission,
+        name="reject_submission",
+    ),
 ]
