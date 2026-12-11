@@ -28,6 +28,20 @@ Each entry has this shape:
     - **Deviations:** recommendations overridden, follow-up questions asked
     - **Sideways:** failures, wrong turns, and how they were caught
 
+## 2026-12-10 — Committed the reflection, filled out CLAUDE.md from the plan's phases, and pushed
+
+### Prompts
+1. Commit and push REFLECTION.MD
+2. append CLAUDE.MD as well then commit as "Finished CLAUDE.MD"
+3. add some of the most important lines from the other phases to CLAUDE.MD
+4. push it
+5. now append this to PROMPTS.MD then commit and push as well
+
+### Summary
+- **Outcome:** Committed and pushed `REFLECTION.MD` (`fca2e3d`). Added "Key rules" and "Commands" sections to `CLAUDE.md`, and three more lines under Architecture decisions, all drawn from the plan's architectural decisions and phase acceptance criteria. Committed as "Finished CLAUDE.MD" (`13bf6ee`) and pushed. This log entry was committed and pushed too.
+- **Deviations:** Prompt 2 asked to commit `CLAUDE.md`, but the file had no changes, so there was nothing to commit. The agent asked what to add and whether to push. Prompt 3 answered the first question. The agent committed without pushing until prompt 4 said to.
+- **Sideways:** The new `CLAUDE.md` content brings back the project-structure and feature-specific rules (app names, `tracker/progress.py`, completion never stored, 404 file access, staff with no admin permissions, tests not using seed). These had been removed from the first CLAUDE.md on purpose in the planning session. This time they were added because the user asked for them. The agent checked that the referenced files and the `seed` command exist but didn't run any of the listed commands.
+
 ## 2026-12-10 — Implemented Phase 7: admin site, file cleanup on delete, README, and a list-style tracker layout
 
 ### Prompts
