@@ -1,0 +1,22 @@
+<div id="tracker-grid">
+  {% if cleared_to_graduate %}
+    <div role="alert" class="alert alert-success mb-4" data-testid="cleared-banner">
+      <span class="font-semibold">All requirements complete: cleared to graduate!</span>
+    </div>
+  {% endif %}
+
+  <div class="mb-6">
+    <p class="text-sm mb-1">{{ completed_count }} of {{ total_count }} requirements complete</p>
+    <progress class="progress progress-success w-full max-w-md" value="{{ completed_count }}" max="{{ total_count }}"></progress>
+  </div>
+
+  {% if not progress %}
+    <p class="opacity-70">No requirements have been set up yet.</p>
+  {% endif %}
+
+  <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+    {% for item in progress %}
+      {% include "tracker/partials/requirement_card.html" %}
+    {% endfor %}
+  </div>
+</div>

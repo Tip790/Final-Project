@@ -1,0 +1,41 @@
+{% with req=item.requirement %}
+<div class="card bg-base-100 shadow-sm{% if item.locked %} opacity-70{% endif %}" id="requirement-{{ req.pk }}">
+  <div class="card-body">
+    <div class="flex items-start justify-between gap-2">
+      <h2 class="card-title">{{ req.name }}</h2>
+      {% if item.complete %}
+        <span class="badge badge-success">Complete</span>
+      {% elif item.locked %}
+        <span class="badge badge-ghost">Locked</span>
+      {% elif item.points_earned %}
+        <span class="badge badge-warning">In progress</span>
+      {% else %}
+        <span class="badge badge-outline">Not started</span>
+      {% endif %}
+    </div>
+
+    <p class="text-sm opacity-60">Tier {{ req.tier }}</p>
+    {% if req.description %}<p class="text-sm">{{ req.description }}</p>{% endif %}
+
+    <div>
+      <p class="font-semibold" data-testid="points">{{ item.points_earned }} / {{ req.points_needed }} points</p>
+      <progress class="progress {% if item.complete %}progress-success{% else %}progress-primary{% endif %} w-full" value="{{ item.points_earned }}" max="{{ req.points_needed }}"></progress>
+    </div>
+
+    {% if item.locked %}
+      <p class="text-sm text-warning-content bg-warning/20 rounded p-2">
+        Locked. Finish first: {{ item.blockers|join:", " }}
+      </p>
+    {% endif %}
+
+    <div>
+      <p class="text-sm font-semibold">Ways to complete</p>
+      <ul class="text-sm list-disc ml-5">
+        {% for option in req.options.all %}
+          <li>{{ option.name }} ({{ option.points }} pt{{ option.points|pluralize }})</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+</div>
+{% endwith %}

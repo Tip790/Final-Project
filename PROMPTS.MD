@@ -28,6 +28,24 @@ Each entry has this shape:
     - **Deviations:** recommendations overridden, follow-up questions asked
     - **Sideways:** failures, wrong turns, and how they were caught
 
+## 2026-12-10 — Implemented Phase 2: models, progress rules, read-only student tracker, and seed command
+
+### Prompts
+1. `/implement @prd/honors-graduation-tracker.md @plans/honors-graduation-tracker.md phase 2`
+2. yes, approved
+3. continue
+4. approve, continue to behavior 2
+5. make it pass!
+6. approve, continue to behavior 3
+7. make it pass as written
+8. keep as is, continue with the rest of phase 2
+9. manual check passed, write PROMPTS.md then commit to github
+
+### Summary
+- **Outcome:** Added the `Requirement`, `RequirementOption` and `Submission` models, with the option-to-user many-to-many through `Submission`, PROTECT on options and requirements, CASCADE on student and SET_NULL on reviewer. Added the progress-rules module `tracker/progress.py`. Built three behaviors with TDD, each RED on an assertion and then GREEN after approval: (1) points from different options of one requirement combine and only approved submissions count, (2) a tier is locked until every lower-tier requirement is complete, with the incomplete ones named as blockers, and (3) running the `seed` command twice creates no duplicates. Then built the rest normally: completed count and cleared-to-graduate status in the rules module; the `/tracker/` page with an "N of 5 complete" bar, five requirement cards (status badge, points X / Y, options with point values, "Finish first" blockers) and a cleared-to-graduate banner, with the grid in reusable partials; and seed contents (PRD requirement table, demo `student`/`staff`/`admin` accounts with password `honors-demo-pass`, two approved and two pending samples, no overwriting of admin edits). Tracker tests now share a `program` fixture and `submit` helper in `tracker/tests/conftest.py`. 38 tests pass, and `ruff check`, `ruff format --check`, `manage.py check` and the missing-migrations check are clean. The manual browser check passed.
+- **Deviations:** None from the recommendations. I approved all three TDD behaviors and tests as proposed. When offered, I kept blockers as requirement names rather than model objects, and kept the seed test at exactly 3 users (one demo student) rather than adding extra demo students for Phase 6. I also kept the seed's submission matching as (student, option, status, note), knowing that a seeded pending submission approved by staff will be recreated as a new pending copy on the next seed.
+- **Sideways:** Ruff's default rules flagged implicit string concatenation in the seed descriptions (ISC004) and mutable list attributes in model `Meta` classes (RUF012). These were fixed by adding parentheses and switching to tuples. The tuple change made Django detect a no-op `0002` migration, so the uncommitted `0001_initial.py` was deleted and regenerated instead. A PowerShell `Set-Content -Encoding` call failed partway through a multi-file edit and was redone with the Edit tool. A shell smoke test of `/tracker/` first returned 400 because the test client's `testserver` host isn't in `ALLOWED_HOSTS` outside pytest, and was rerun with a `localhost` host header.
+
 ## 2026-12-10 — Implemented Phase 1: project skeleton, accounts, role redirects, and staff access control
 
 ### Prompts
